@@ -142,9 +142,10 @@ func TestImportOpenSSHConfig(t *testing.T) {
 
 	cfg := `
 Host nas-home
-  HostName 192.168.1.20
-  User admin
-  Port 2222
+  HostName=192.168.1.20 # primary lan
+  User "admin"
+  Port=2222
+  ServerAliveInterval 45
 
 Host *
   ServerAliveInterval 60
@@ -156,7 +157,7 @@ Host *
 	if len(imported) != 1 {
 		t.Fatalf("expected 1 imported host, got %d", len(imported))
 	}
-	if imported[0].Host != "192.168.1.20" || imported[0].Port != 2222 || imported[0].Username != "admin" {
+	if imported[0].Host != "192.168.1.20" || imported[0].Port != 2222 || imported[0].Username != "admin" || imported[0].KeepAliveSec != 45 {
 		t.Fatalf("unexpected imported host: %+v", imported[0])
 	}
 }

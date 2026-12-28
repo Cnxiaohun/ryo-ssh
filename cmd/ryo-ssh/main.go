@@ -21,6 +21,8 @@ import (
 	"ryo-ssh/internal/store"
 )
 
+var appVersion = "1.0.16"
+
 func main() {
 	var (
 		socketPath     = flag.String("socket", "", "Unix domain socket path to listen on")
@@ -67,6 +69,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("init server: %v", err)
 	}
+	srv.SetVersion(appVersion)
 
 	httpServer := &http.Server{
 		Handler:           srv,

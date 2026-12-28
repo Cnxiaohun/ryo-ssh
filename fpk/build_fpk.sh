@@ -6,7 +6,7 @@ APP_SRC="$ROOT_DIR/fpk/ryo-ssh"
 DIST_DIR="$ROOT_DIR/dist"
 GO_BIN="${GO_BIN:-/tmp/go-sdk/go/bin/go}"
 SRC_ICON="$ROOT_DIR/fpk/source_icon.png"
-VER="${VERSION:-1.0.15}"
+VER="${VERSION:-1.0.16}"
 
 mkdir -p "$APP_SRC/app/bin" "$APP_SRC/app/ui/images" "$DIST_DIR"
 
@@ -25,7 +25,7 @@ fi
 echo "==> Building Go binary (linux/amd64, CGO_ENABLED=0)..."
 cd "$ROOT_DIR"
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOPATH="${GOPATH:-/tmp/gopath}" GOCACHE="${GOCACHE:-/tmp/gocache}" \
-    "$GO_BIN" build -trimpath -ldflags="-s -w" -o "$APP_SRC/app/bin/ryo-ssh" ./cmd/ryo-ssh
+    "$GO_BIN" build -trimpath -ldflags="-s -w -X main.appVersion=${VER}" -o "$APP_SRC/app/bin/ryo-ssh" ./cmd/ryo-ssh
 
 chmod +x "$APP_SRC/app/bin/ryo-ssh"
 chmod +x "$APP_SRC/cmd/"*

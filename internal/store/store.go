@@ -960,51 +960,110 @@ func parseOpenSSHConfig(text string) []Host {
 		}
 	}
 	for _, raw := range lines {
-		line := strings.TrimSpace(raw)
-		if line == "" || strings.HasPrefix(line, "#") {
+		line := stripSSHConfigComment(strings.TrimSpace(raw))
+		if line == "" {
 			continue
 		}
-		fields := strings.Fields(line)
-		if len(fields) < 2 {
+		k, val, ok := splitSSHConfigDirective(line)
+		if !ok {
 			continue
 		}
-		k := strings.ToLower(fields[0])
-		val := strings.Join(fields[1:], " ")
 		switch k {
 		case "host":
 			flush()
+			fields := strings.Fields(val)
+			if len(fields) == 0 {
+				continue
+			}
+			first := trimMatchingQuotes(fields[0])
 			cur = &Host{
-				Name:     fields[1],
-				Host:     fields[1],
+				Name:     first,
+				Host:     first,
 				Port:     22,
 				AuthType: AuthPassword,
 				Group:    "SSH Config 导入",
 			}
 		case "hostname":
 			if cur != nil {
-				cur.Host = val
+				cur.Host = trimMatchingQuotes(val)
 			}
 		case "port":
 			if cur != nil {
-				if p, err := strconv.Atoi(val); err == nil && p > 0 && p <= 65535 {
+				if p, err := strconv.Atoi(trimMatchingQuotes(val)); err == nil && p > 0 && p <= 65535 {
 					cur.Port = p
 				}
 			}
 		case "user":
 			if cur != nil {
-				cur.Username = val
+				cur.Username = trimMatchingQuotes(val)
+			}
+		case "serveraliveinterval":
+			if cur != nil {
+				if sec, err := strconv.Atoi(trimMatchingQuotes(val)); err == nil && sec > 0 {
+					cur.KeepAliveSec = sec
+				}
 			}
 		case "identityfile":
 			if cur != nil {
 				cur.AuthType = AuthPrivateKey
 				if cur.Notes == "" {
-					cur.Notes = "IdentityFile: " + val
+					cur.Notes = "IdentityFile: " + trimMatchingQuotes(val)
 				}
 			}
 		}
 	}
 	flush()
 	return hosts
+}
+
+func stripSSHConfigComment(line string) string {
+	inQuote := byte(0)
+	for i := 0; i < len(line); i++ {
+		c := line[i]
+		if inQuote != 0 {
+			if c == inQuote {
+				inQuote = 0
+			}
+			continue
+		}
+		if c == '"' || c == '\'' {
+			inQuote = c
+			continue
+		}
+		if c == '#' {
+			return strings.TrimSpace(line[:i])
+		}
+	}
+	return line
+}
+
+func splitSSHConfigDirective(line string) (string, string, bool) {
+	eqIdx := strings.IndexByte(line, '=')
+	spIdx := strings.IndexAny(line, " \t")
+	if eqIdx > 0 && (spIdx < 0 || eqIdx < spIdx) {
+		k := strings.ToLower(strings.TrimSpace(line[:eqIdx]))
+		v := strings.TrimSpace(line[eqIdx+1:])
+		if k != "" && v != "" {
+			return k, v, true
+		}
+	}
+	if spIdx <= 0 {
+		return "", "", false
+	}
+	k := strings.ToLower(strings.TrimSpace(line[:spIdx]))
+	v := strings.TrimSpace(line[spIdx+1:])
+	if k == "" || v == "" {
+		return "", "", false
+	}
+	return k, v, true
+}
+
+func trimMatchingQuotes(s string) string {
+	s = strings.TrimSpace(s)
+	if len(s) >= 2 && ((s[0] == '"' && s[len(s)-1] == '"') || (s[0] == '\'' && s[len(s)-1] == '\'')) {
+		return s[1 : len(s)-1]
+	}
+	return s
 }
 
 // ExportSSHConfig renders saved hosts in OpenSSH client config format without exporting secrets.

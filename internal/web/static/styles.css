@@ -136,7 +136,8 @@ html[data-desktop="true"] .titlebar .win-controls * {
 html[data-desktop="true"] .win-controls {
   display: flex;
   align-items: stretch;
-  height: 43px;
+  align-self: stretch;
+  height: 100%;
   margin-left: 6px;
   border-left: 1px solid var(--border-hairline);
 }
@@ -390,7 +391,20 @@ button {
   object-fit: cover;
   flex-shrink: 0;
 }
-.sb-title { font-weight: 700; font-size: 13.5px; letter-spacing: 0.2px; }
+.sb-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: 0.2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sb-version {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
 .sb-user { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
 
 .sb-segmented {

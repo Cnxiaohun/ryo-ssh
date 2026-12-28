@@ -326,6 +326,10 @@
       }
       state.settings = { ...state.settings, ...me.settings };
       applyThemeAndSettings();
+      if (me.version) {
+        const verEl = $('#app-version');
+        if (verEl) verEl.textContent = me.version.startsWith('v') ? me.version : 'v' + me.version;
+      }
       $('#user-badge').textContent = 'ryo.hvncloud.com';
       renderLockOverlay();
       if (!state.locked) {
@@ -860,7 +864,11 @@
   }
 
   function focusSession(id) {
+    const changed = state.focusedSessionId !== id;
     state.focusedSessionId = id;
+    if (changed) {
+      state.sftpPath = '~';
+    }
     state.sessions.forEach((s, sid) => {
       s.el.classList.toggle('focused', sid === id);
     });
@@ -1058,20 +1066,29 @@
           }
           ev.stopPropagation();
           const act = btn.dataset.sact;
-          if (act === 'dl') {
-            window.open(apiUrl(`api/sftp/${id}/download?path=${encodeURIComponent(e.path)}`), '_blank');
-          } else if (act === 'edit') {
-            openRemoteEditor(id, e.path);
-          } else if (act === 'mv') {
-            const np = window.prompt('重命名为（完整路径）：', e.path);
-            if (np && np !== e.path) {
-              await api(`api/sftp/${id}/rename`, { method: 'POST', body: JSON.stringify({ oldPath: e.path, newPath: np }) });
+          try {
+            if (act === 'dl') {
+              const a = document.createElement('a');
+              a.href = apiUrl(`api/sftp/${id}/download?path=${encodeURIComponent(e.path)}`);
+              a.download = e.name || '';
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+            } else if (act === 'edit') {
+              openRemoteEditor(id, e.path);
+            } else if (act === 'mv') {
+              const np = window.prompt('重命名为（完整路径）：', e.path);
+              if (np && np !== e.path) {
+                await api(`api/sftp/${id}/rename`, { method: 'POST', body: JSON.stringify({ oldPath: e.path, newPath: np }) });
+                loadSFTP(state.sftpPath);
+              }
+            } else if (act === 'rm') {
+              if (!window.confirm(`确认删除 ${e.name}？`)) return;
+              await api(`api/sftp/${id}/rm`, { method: 'POST', body: JSON.stringify({ path: e.path, recursive: e.isDir }) });
               loadSFTP(state.sftpPath);
             }
-          } else if (act === 'rm') {
-            if (!window.confirm(`确认删除 ${e.name}？`)) return;
-            await api(`api/sftp/${id}/rm`, { method: 'POST', body: JSON.stringify({ path: e.path, recursive: e.isDir }) });
-            loadSFTP(state.sftpPath);
+          } catch (err) {
+            toast(err.message, 'err');
           }
         });
         box.appendChild(row);
@@ -1206,9 +1223,13 @@
 
   async function deleteHost(h) {
     if (!window.confirm(`确认删除主机「${h.name}」？`)) return;
-    await api(`api/hosts/${h.id}`, { method: 'DELETE' });
-    await refreshVaultData();
-    toast('已删除主机', 'ok');
+    try {
+      await api(`api/hosts/${h.id}`, { method: 'DELETE' });
+      await refreshVaultData();
+      toast('已删除主机', 'ok');
+    } catch (err) {
+      toast(err.message, 'err');
+    }
   }
 
   function openCredModal(c = null) {
@@ -1233,9 +1254,13 @@
 
   async function deleteCredential(c) {
     if (!window.confirm(`确认删除凭据「${c.name}」？`)) return;
-    await api(`api/credentials/${c.id}`, { method: 'DELETE' });
-    await refreshVaultData();
-    toast('已删除凭据', 'ok');
+    try {
+      await api(`api/credentials/${c.id}`, { method: 'DELETE' });
+      await refreshVaultData();
+      toast('已删除凭据', 'ok');
+    } catch (err) {
+      toast(err.message, 'err');
+    }
   }
 
   function openSnippetModal(sn = null) {
@@ -1253,8 +1278,12 @@
 
   async function deleteSnippet(sn) {
     if (!window.confirm(`确认删除快捷命令「${sn.name}」？`)) return;
-    await api(`api/snippets/${sn.id}`, { method: 'DELETE' });
-    await refreshVaultData();
+    try {
+      await api(`api/snippets/${sn.id}`, { method: 'DELETE' });
+      await refreshVaultData();
+    } catch (err) {
+      toast(err.message, 'err');
+    }
   }
 
   function bindUI() {
@@ -1476,11 +1505,16 @@
     $('#sftp-mkdir').addEventListener('click', async () => {
       const id = state.focusedSessionId;
       if (!id) return;
-      const name = window.prompt('新建文件夹名称：');
+      const name = (window.prompt('新建文件夹名称：') || '').trim();
       if (!name) return;
-      const p = (state.sftpPath === '/' ? '' : state.sftpPath) + '/' + name;
-      await api(`api/sftp/${id}/mkdir`, { method: 'POST', body: JSON.stringify({ path: p }) });
-      loadSFTP(state.sftpPath);
+      const cur = state.sftpPath && state.sftpPath !== '~' ? state.sftpPath.replace(/\/+$/, '') : '';
+      const p = cur ? (cur === '/' ? '/' + name : cur + '/' + name) : name;
+      try {
+        await api(`api/sftp/${id}/mkdir`, { method: 'POST', body: JSON.stringify({ path: p }) });
+        loadSFTP(state.sftpPath);
+      } catch (err) {
+        toast('创建失败: ' + err.message, 'err');
+      }
     });
     $('#sftp-file-input').addEventListener('change', (e) => {
       uploadFilesToSFTP(e.target.files);
@@ -1662,24 +1696,37 @@
         command: f.command.value,
         autoExecute: f.autoExecute.checked,
       };
-      if (f.id.value) {
-        await api(`api/snippets/${f.id.value}`, { method: 'PUT', body: JSON.stringify(body) });
-      } else {
-        await api('api/snippets', { method: 'POST', body: JSON.stringify(body) });
+      try {
+        if (f.id.value) {
+          await api(`api/snippets/${f.id.value}`, { method: 'PUT', body: JSON.stringify(body) });
+        } else {
+          await api('api/snippets', { method: 'POST', body: JSON.stringify(body) });
+        }
+        closeAllModals();
+        await refreshVaultData();
+      } catch (err) {
+        toast(err.message, 'err');
       }
-      closeAllModals();
-      await refreshVaultData();
     });
 
     $('#form-import').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const res = await api('api/hosts/import-ssh-config', {
-        method: 'POST',
-        body: JSON.stringify({ config: e.target.config.value }),
-      });
-      closeAllModals();
-      await refreshVaultData();
-      toast(`成功导入 ${res.count || 0} 台主机`, 'ok');
+      try {
+        const res = await api('api/hosts/import-ssh-config', {
+          method: 'POST',
+          body: JSON.stringify({ config: e.target.config.value }),
+        });
+        if (!res.count) {
+          toast('未解析到有效主机（通配符 Host * 会被跳过）', 'err');
+          return;
+        }
+        e.target.reset();
+        closeAllModals();
+        await refreshVaultData();
+        toast(`成功导入 ${res.count} 台主机`, 'ok');
+      } catch (err) {
+        toast(err.message, 'err');
+      }
     });
 
     $('#btn-settings').addEventListener('click', () => {
@@ -1697,21 +1744,25 @@
     $('#form-settings').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;
-      const updated = await api('api/settings', {
-        method: 'PUT',
-        body: JSON.stringify({
-          theme: f.theme.value,
-          terminalTheme: f.terminalTheme.value,
-          fontSize: Number(f.fontSize.value) || 14,
-          scrollback: Number(f.scrollback.value) || 5000,
-          monitorIntervalSec: Number(f.monitorIntervalSec.value),
-          strictHostKeyVerify: f.strictHostKeyVerify.checked,
-        }),
-      });
-      state.settings = { ...state.settings, ...updated };
-      applyThemeAndSettings();
-      closeAllModals();
-      toast('设置已保存', 'ok');
+      try {
+        const updated = await api('api/settings', {
+          method: 'PUT',
+          body: JSON.stringify({
+            theme: f.theme.value,
+            terminalTheme: f.terminalTheme.value,
+            fontSize: Number(f.fontSize.value) || 14,
+            scrollback: Number(f.scrollback.value) || 5000,
+            monitorIntervalSec: Number(f.monitorIntervalSec.value),
+            strictHostKeyVerify: f.strictHostKeyVerify.checked,
+          }),
+        });
+        state.settings = { ...state.settings, ...updated };
+        applyThemeAndSettings();
+        closeAllModals();
+        toast('设置已保存', 'ok');
+      } catch (err) {
+        toast(err.message, 'err');
+      }
     });
 
     $('#btn-toggle-vault-lock').addEventListener('click', async () => {
@@ -1732,9 +1783,13 @@
     });
 
     $('#btn-vault-lock-state').addEventListener('click', async () => {
-      await api('api/vault/lock', { method: 'POST' });
-      state.locked = true;
-      renderLockOverlay();
+      try {
+        await api('api/vault/lock', { method: 'POST' });
+        state.locked = true;
+        renderLockOverlay();
+      } catch (err) {
+        toast(err.message, 'err');
+      }
     });
 
     $('#form-unlock-vault').addEventListener('submit', async (e) => {

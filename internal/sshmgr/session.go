@@ -171,8 +171,12 @@ func (m *SessionManager) OpenSession(
 
 	if auth.Host.StartupCmd != "" {
 		go func() {
-			time.Sleep(350 * time.Millisecond)
-			_ = s.Write([]byte(auth.Host.StartupCmd + "\n"))
+			select {
+			case <-s.closedCh:
+				return
+			case <-time.After(350 * time.Millisecond):
+				_ = s.Write([]byte(auth.Host.StartupCmd + "\n"))
+			}
 		}()
 	}
 

@@ -68,7 +68,12 @@ func (s *Session) CollectMetrics() (*SystemMetrics, error) {
 
 	var stdout bytes.Buffer
 	sess.Stdout = &stdout
-	if err := sess.Run(monitorProbeScript); err != nil && stdout.Len() == 0 {
+	timer := time.AfterFunc(6*time.Second, func() {
+		_ = sess.Close()
+	})
+	err = sess.Run(monitorProbeScript)
+	timer.Stop()
+	if err != nil && stdout.Len() == 0 {
 		return nil, err
 	}
 	latency := time.Since(start).Milliseconds()

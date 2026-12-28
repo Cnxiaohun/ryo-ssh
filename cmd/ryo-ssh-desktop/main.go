@@ -35,6 +35,8 @@ var appIcon []byte
 // keep embed import active even if unused
 var _ embed.FS
 
+var appVersion = "1.0.16"
+
 func main() {
 	baseDir, err := resolveDesktopDataDir()
 	if err != nil {
@@ -66,6 +68,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("init server: %v", err)
 	}
+	srv.SetVersion(appVersion)
 
 	// Start an ephemeral localhost WebSocket listener protected by wsToken.
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

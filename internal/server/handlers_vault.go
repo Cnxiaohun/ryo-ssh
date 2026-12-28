@@ -18,6 +18,9 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request, id auth.Identi
 		"locked":   locked,
 		"settings": settings,
 	}
+	if s.version != "" {
+		resp["version"] = s.version
+	}
 	if s.wsBase != "" {
 		resp["desktop"] = true
 		resp["wsBase"] = s.wsBase

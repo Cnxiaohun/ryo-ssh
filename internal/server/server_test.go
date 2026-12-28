@@ -280,6 +280,7 @@ func TestDesktopWSConfigInMe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	srv.SetVersion("1.0.16")
 	srv.SetDesktopWS("ws://127.0.0.1:12345/", "tok-abc")
 	ts := httptest.NewServer(srv)
 	defer ts.Close()
@@ -294,7 +295,7 @@ func TestDesktopWSConfigInMe(t *testing.T) {
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
 		t.Fatal(err)
 	}
-	if body["desktop"] != true || body["wsBase"] != "ws://127.0.0.1:12345/" || body["wsToken"] != "tok-abc" {
+	if body["desktop"] != true || body["version"] != "1.0.16" || body["wsBase"] != "ws://127.0.0.1:12345/" || body["wsToken"] != "tok-abc" {
 		t.Fatalf("unexpected /api/me desktop payload: %+v", body)
 	}
 }

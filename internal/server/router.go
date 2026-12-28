@@ -20,6 +20,7 @@ type Server struct {
 	gatewayPrefix string
 	wsBase        string
 	wsToken       string
+	version       string
 	mux           *http.ServeMux
 	staticHandler http.Handler
 }
@@ -27,6 +28,10 @@ type Server struct {
 func (s *Server) SetDesktopWS(wsBase, wsToken string) {
 	s.wsBase = wsBase
 	s.wsToken = wsToken
+}
+
+func (s *Server) SetVersion(v string) {
+	s.version = strings.TrimSpace(v)
 }
 
 type contextKey string
