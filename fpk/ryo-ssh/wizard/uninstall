@@ -1,0 +1,27 @@
+[
+  {
+    "stepTitle": "卸载应用",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "选择是否在卸载 Ryo SSH 时保留已保存的主机配置、凭据与密钥。"
+      },
+      {
+        "type": "radio",
+        "field": "wizard_delete_data",
+        "label": "应用数据与凭据",
+        "initValue": "false",
+        "options": [
+          {
+            "label": "保留配置与凭据（重装后可继续使用）",
+            "value": "false"
+          },
+          {
+            "label": "清除所有应用数据与密钥（不可恢复）",
+            "value": "true"
+          }
+        ]
+      }
+    ]
+  }
+]

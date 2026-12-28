@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+if [ "${wizard_delete_data:-false}" = "true" ]; then
+    if [ -n "${TRIM_PKGVAR:-}" ] && [ -d "${TRIM_PKGVAR}" ]; then
+        find "${TRIM_PKGVAR}" -mindepth 1 -delete 2>/dev/null || true
+    fi
+    if [ -n "${TRIM_PKGETC:-}" ] && [ -d "${TRIM_PKGETC}" ]; then
+        find "${TRIM_PKGETC}" -mindepth 1 -delete 2>/dev/null || true
+    fi
+fi
+exit 0

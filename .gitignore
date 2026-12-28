@@ -1,0 +1,17 @@
+# Build outputs & packages
+/dist/
+*.fpk
+/fpk/ryo-ssh/app/bin/*
+!/fpk/ryo-ssh/app/bin/.gitkeep
+
+# Runtime data & secrets
+data/
+*.key
+*.pid
+*.log
+*.sock
+vault.json
+
+# OS & editor
+.DS_Store
+Thumbs.db

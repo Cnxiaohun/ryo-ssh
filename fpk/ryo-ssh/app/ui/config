@@ -1,0 +1,19 @@
+{
+    ".url": {
+        "ryo-ssh.Application": {
+            "title": "Ryo SSH",
+            "icon": "images/icon_{0}.png",
+            "type": "iframe",
+            "protocol": "",
+            "gatewayPrefix": "/app/ryo-ssh",
+            "gatewaySocket": "app.sock",
+            "url": "/app/ryo-ssh/",
+            "allUsers": true,
+            "control": {
+                "accessPerm": "readonly",
+                "portPerm": "readonly",
+                "pathPerm": "readonly"
+            }
+        }
+    }
+}

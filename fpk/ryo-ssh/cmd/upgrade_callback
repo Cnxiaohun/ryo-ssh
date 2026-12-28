@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+mkdir -p "${TRIM_PKGVAR}/data" "${TRIM_PKGETC}" 2>/dev/null || true
+chmod +x "${TRIM_APPDEST}/bin/ryo-ssh" 2>/dev/null || true
+exit 0

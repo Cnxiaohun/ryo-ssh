@@ -1,0 +1,21 @@
+#!/bin/bash
+set -eu
+mkdir -p "${TRIM_PKGVAR}/data" "${TRIM_PKGETC}" 2>/dev/null || true
+chmod 700 "${TRIM_PKGVAR}/data" "${TRIM_PKGETC}" 2>/dev/null || true
+chmod +x "${TRIM_APPDEST}/bin/ryo-ssh" 2>/dev/null || true
+
+# Migrate legacy fn-ssh data & master key on first install if readable.
+# Use cp -r + chown (not cp -a) so files become owned by ryo-ssh instead of fn-ssh.
+if [ ! -d "${TRIM_PKGVAR}/data/users" ] && [ -d "/vol1/@appdata/fn-ssh/data/users" ] && [ -r "/vol1/@appconf/fn-ssh/master.key" ]; then
+    cp -r /vol1/@appdata/fn-ssh/data/users "${TRIM_PKGVAR}/data/" 2>/dev/null || true
+    cp /vol1/@appconf/fn-ssh/master.key "${TRIM_PKGETC}/master.key" 2>/dev/null || true
+    if [ "$(id -u)" -eq 0 ]; then
+        RUN_USER="${TRIM_RUN_USERNAME:-ryo-ssh}"
+        RUN_GROUP="${TRIM_RUN_GROUPNAME:-ryo-ssh}"
+        chown -R "${RUN_USER}:${RUN_GROUP}" "${TRIM_PKGVAR}/data" "${TRIM_PKGETC}/master.key" 2>/dev/null || true
+    fi
+    find "${TRIM_PKGVAR}/data" -type d -exec chmod 700 {} + 2>/dev/null || true
+    find "${TRIM_PKGVAR}/data" -type f -exec chmod 600 {} + 2>/dev/null || true
+    chmod 600 "${TRIM_PKGETC}/master.key" 2>/dev/null || true
+fi
+exit 0

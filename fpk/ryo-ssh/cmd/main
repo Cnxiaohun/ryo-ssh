@@ -1,0 +1,124 @@
+#!/bin/bash
+set -eu
+umask 077
+
+: "${TRIM_APPDEST:?}" "${TRIM_PKGVAR:?}" "${TRIM_PKGETC:?}"
+
+binary=$(readlink -f "$TRIM_APPDEST/bin/ryo-ssh")
+pidfile="$TRIM_PKGVAR/server.pid"
+socket="$TRIM_APPDEST/app.sock"
+logfile="$TRIM_PKGVAR/server.log"
+
+mkdir -p "$TRIM_PKGVAR/data" "$TRIM_PKGETC"
+
+log_err() {
+    printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$TRIM_PKGVAR/lifecycle.log"
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ] && [ "$TRIM_TEMP_LOGFILE" != "$TRIM_PKGVAR/lifecycle.log" ]; then
+        printf '%s\n' "$1" >> "$TRIM_TEMP_LOGFILE"
+    fi
+}
+
+owned_exact() {
+    [ -r "$pidfile" ] || return 1
+    read -r pid stamp < "$pidfile" || return 1
+    case "$pid" in ''|*[!0-9]*) return 1;; esac
+    [ "$(readlink "/proc/$pid/exe" 2>/dev/null || true)" = "$binary" ] || return 1
+    [ "$(awk '{print $22}' "/proc/$pid/stat" 2>/dev/null || true)" = "$stamp" ] || return 1
+    kill -0 "$pid" 2>/dev/null
+}
+
+find_app_pids() {
+    local pids=""
+    if [ -r "$pidfile" ]; then
+        read -r pid _ < "$pidfile" || true
+        case "${pid:-}" in ''|*[!0-9]*) ;; *)
+            if kill -0 "$pid" 2>/dev/null; then
+                pids="$pid"
+            fi
+            ;;
+        esac
+    fi
+    if command -v pgrep >/dev/null 2>&1; then
+        local extra
+        extra="$(pgrep -f "bin/ryo-ssh.*--socket" 2>/dev/null || true)"
+        for p in $extra; do
+            case " $pids " in *" $p "*) ;; *) pids="$pids $p" ;; esac
+        done
+    fi
+    printf '%s' "$pids"
+}
+
+status() {
+    owned_exact && "$binary" --healthcheck "$socket" >/dev/null 2>&1
+}
+
+stop() {
+    local pids
+    pids="$(find_app_pids)"
+    if [ -n "$pids" ]; then
+        for p in $pids; do
+            kill -TERM "$p" 2>/dev/null || true
+        done
+        for ((i=0; i<12; i++)); do
+            local alive=0
+            for p in $pids; do
+                if kill -0 "$p" 2>/dev/null; then alive=1; fi
+            done
+            [ "$alive" -eq 0 ] && break
+            sleep 1
+        done
+        for p in $pids; do
+            if kill -0 "$p" 2>/dev/null; then
+                kill -KILL "$p" 2>/dev/null || true
+            fi
+        done
+    fi
+    rm -f "$pidfile" "$socket"
+}
+
+start() {
+    if status; then
+        return 0
+    fi
+
+    # Clean up any stale or previous-version ryo-ssh process holding the socket
+    stop || true
+
+    if [ -e "$socket" ]; then
+        rm -f "$socket"
+    fi
+
+    "$binary" \
+        --data "$TRIM_PKGVAR/data" \
+        --key "$TRIM_PKGETC/master.key" \
+        --socket "$socket" \
+        --gateway-prefix "/app/ryo-ssh" \
+        </dev/null >> "$logfile" 2>&1 9>&- &
+
+    pid=$!
+    stamp=$(awk '{print $22}' "/proc/$pid/stat" 2>/dev/null || echo "0")
+    printf '%s %s\n' "$pid" "$stamp" > "$pidfile"
+
+    for ((i=0; i<15; i++)); do
+        if status; then
+            return 0
+        fi
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 1
+    done
+
+    log_err "ryo-ssh 启动失败，请查看 $logfile"
+    stop || true
+    return 1
+}
+
+exec 9>"$TRIM_PKGVAR/lifecycle.lock"
+flock -w 18 9 || { log_err "另一个启停操作仍在进行"; exit 1; }
+
+case "${1:-}" in
+    start)   start ;;
+    stop)    stop ;;
+    restart) stop; start ;;
+    status)  if status; then exit 0; else exit 3; fi ;;
+    *)       exit 1 ;;
+esac
