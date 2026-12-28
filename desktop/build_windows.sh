@@ -21,6 +21,6 @@ fi
 echo "==> Cross-compiling Windows amd64 desktop binary (Wails v2, CGO_ENABLED=0)..."
 cd "$ROOT_DIR"
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 GOPATH="${GOPATH:-/tmp/gopath}" GOCACHE="${GOCACHE:-/tmp/gocache}" \
-    "$GO_BIN" build -trimpath -ldflags="-H windowsgui -s -w" -o "$DIST_DIR/ryo-ssh-windows-amd64-${VER}.exe" ./cmd/ryo-ssh-desktop
+    "$GO_BIN" build -tags desktop,production -trimpath -ldflags="-H windowsgui -s -w" -o "$DIST_DIR/ryo-ssh-windows-amd64-${VER}.exe" ./cmd/ryo-ssh-desktop
 
 ls -lh "$DIST_DIR/ryo-ssh-windows-amd64-${VER}.exe"
