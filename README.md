@@ -1,6 +1,10 @@
-# Ryo SSH
+<div align="center">
+  <img src="fpk/ryo-ssh/ICON_256.PNG" width="96" height="96" alt="Ryo SSH" />
+  <h1>Ryo SSH</h1>
+  <p>面向飞牛 OS（fnOS）的轻量级原生 Web SSH 与 SFTP 客户端</p>
+</div>
 
-面向飞牛 OS（fnOS）的轻量级原生 Web SSH 与 SFTP 客户端。采用 Go 单二进制与离线内嵌前端构建，无需 Docker 及外部运行时，通过飞牛统一网关与本地 Unix Domain Socket 接入飞牛桌面。
+采用 Go 单二进制与离线内嵌前端构建，无需 Docker 及外部运行时，通过飞牛统一网关与本地 Unix Domain Socket 接入飞牛桌面。
 
 ## 功能特性
 
