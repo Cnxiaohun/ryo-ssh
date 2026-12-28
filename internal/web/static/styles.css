@@ -107,6 +107,63 @@ html, body {
   flex-shrink: 0;
 }
 
+.win-controls {
+  display: none;
+}
+
+html[data-desktop="true"] .titlebar {
+  padding-right: 0;
+}
+
+html[data-desktop="true"] .titlebar,
+html[data-desktop="true"] .titlebar-left,
+html[data-desktop="true"] .tabs-strip,
+html[data-desktop="true"] .titlebar-actions {
+  --wails-draggable: drag;
+}
+
+html[data-desktop="true"] .titlebar button,
+html[data-desktop="true"] .titlebar button *,
+html[data-desktop="true"] .titlebar .tab-pill,
+html[data-desktop="true"] .titlebar .tab-pill *,
+html[data-desktop="true"] .titlebar .layout-switch,
+html[data-desktop="true"] .titlebar .layout-switch *,
+html[data-desktop="true"] .titlebar .win-controls,
+html[data-desktop="true"] .titlebar .win-controls * {
+  --wails-draggable: no-drag;
+}
+
+html[data-desktop="true"] .win-controls {
+  display: flex;
+  align-items: stretch;
+  height: 43px;
+  margin-left: 6px;
+  border-left: 1px solid var(--border-hairline);
+}
+
+.win-btn {
+  width: 44px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.win-btn:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text);
+}
+
+.win-btn.win-btn-close:hover {
+  background: #c42b1c;
+  color: #ffffff;
+}
+
 .divider-v {
   width: 1px;
   height: 18px;

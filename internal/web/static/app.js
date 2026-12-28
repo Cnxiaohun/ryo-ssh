@@ -321,6 +321,7 @@
       if (me.desktop) {
         state.wsBase = me.wsBase || '';
         state.wsToken = me.wsToken || '';
+        document.documentElement.setAttribute('data-desktop', 'true');
         $('#btn-open-tab').classList.add('hidden');
       }
       state.settings = { ...state.settings, ...me.settings };
@@ -1380,6 +1381,48 @@
     });
 
     $('#btn-open-tab').addEventListener('click', () => window.open(window.location.href, '_blank'));
+
+    // Desktop frameless window controls (Wails runtime)
+    const winMin = $('#btn-win-min');
+    const winMax = $('#btn-win-max');
+    const winClose = $('#btn-win-close');
+    const syncMaxIcon = async () => {
+      if (!winMax || !window.runtime || typeof window.runtime.WindowIsMaximised !== 'function') return;
+      try {
+        const maxed = await window.runtime.WindowIsMaximised();
+        winMax.title = maxed ? '还原' : '最大化';
+        winMax.innerHTML = maxed
+          ? '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="3" width="5.5" height="5.5" rx="0.6"/><path d="M3 3V1.5h5.5V7H7"/></svg>'
+          : '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="1.5" width="7" height="7" rx="0.8"/></svg>';
+      } catch (_) {}
+    };
+    if (winMin) {
+      winMin.addEventListener('click', () => window.runtime && window.runtime.WindowMinimise && window.runtime.WindowMinimise());
+    }
+    if (winMax) {
+      winMax.addEventListener('click', () => {
+        if (!window.runtime || !window.runtime.WindowToggleMaximise) return;
+        window.runtime.WindowToggleMaximise();
+        setTimeout(syncMaxIcon, 80);
+      });
+    }
+    if (winClose) {
+      winClose.addEventListener('click', () => window.runtime && window.runtime.Quit && window.runtime.Quit());
+    }
+    const titlebarEl = $('.titlebar');
+    if (titlebarEl) {
+      titlebarEl.addEventListener('dblclick', (e) => {
+        if (!document.documentElement.hasAttribute('data-desktop')) return;
+        const prop = window.getComputedStyle(e.target).getPropertyValue('--wails-draggable').trim();
+        if (prop === 'drag' && window.runtime && window.runtime.WindowToggleMaximise) {
+          window.runtime.WindowToggleMaximise();
+          setTimeout(syncMaxIcon, 80);
+        }
+      });
+    }
+    window.addEventListener('resize', () => {
+      if (document.documentElement.hasAttribute('data-desktop')) syncMaxIcon();
+    });
 
     // Instant quick-connect bar on Home View
     $('#form-instant-bar').addEventListener('submit', (e) => {

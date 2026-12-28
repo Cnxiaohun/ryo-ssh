@@ -96,20 +96,24 @@ func main() {
 	}
 
 	err = wails.Run(&options.App{
-		Title:     "Ryo SSH",
-		Width:     1280,
-		Height:    820,
-		MinWidth:  840,
-		MinHeight: 560,
+		Title:            "Ryo SSH",
+		Width:            1280,
+		Height:           820,
+		MinWidth:         840,
+		MinHeight:        560,
+		Frameless:        true,
+		CSSDragProperty:  "--wails-draggable",
+		CSSDragValue:     "drag",
 		BackgroundColour: &options.RGBA{R: 9, G: 12, B: 18, A: 255},
 		AssetServer: &assetserver.Options{
 			Assets:  staticAssets,
 			Handler: srv,
 		},
 		Windows: &windows.Options{
-			WebviewIsTransparent: false,
-			WindowIsTranslucent:  false,
-			Theme:                windows.Dark,
+			WebviewIsTransparent:              false,
+			WindowIsTranslucent:               false,
+			DisableFramelessWindowDecorations: false,
+			Theme:                             windows.Dark,
 		},
 		OnShutdown: func(ctx context.Context) {
 			sm.CloseAll()
