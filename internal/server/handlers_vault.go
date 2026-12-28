@@ -149,6 +149,15 @@ func (s *Server) handleImportSSHConfig(w http.ResponseWriter, r *http.Request, i
 	writeJSON(w, http.StatusOK, map[string]any{"imported": created, "count": len(created)})
 }
 
+func (s *Server) handleExportSSHConfig(w http.ResponseWriter, r *http.Request, id auth.Identity) {
+	cfg, count, err := s.store.ExportSSHConfig(id.UserID)
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"config": cfg, "count": count})
+}
+
 func (s *Server) handleListCredentials(w http.ResponseWriter, r *http.Request, id auth.Identity) {
 	creds, err := s.store.ListCredentials(id.UserID)
 	if err != nil {

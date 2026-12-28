@@ -34,8 +34,9 @@
    * 可设置前置跳板机（`ProxyJump`）、登录后自动执行命令、置顶状态以及自定义主机图标（内置 18 种 Linux 发行版与基础设施图标）。
 2. **快速直连**
    * 在主页顶部命令行输入框输入 `user@host[:port]` 回车即可连接；若匹配到已保存的主机，会直接打开或切回该主机。
-3. **导入 OpenSSH 配置**
-   * 点击左侧栏 **导入**，粘贴 `~/.ssh/config` 内容即可批量导入主机（支持 `Host`、`HostName`、`Port`、`User`、`IdentityFile`）。
+3. **导入与导出 OpenSSH 配置**
+   * **导入**：点击左侧栏 **导入**，粘贴 `~/.ssh/config` 内容即可批量导入主机（支持 `Host`、`HostName`、`Port`、`User`、`IdentityFile`）。
+   * **导出**：点击左侧栏 **导出**，生成标准 OpenSSH 客户端配置（包含 `Host`、`HostName`、`Port`、`User`、`ProxyJump`、`ServerAliveInterval`、`IdentityFile` 备注；不会导出密码和私钥明文），支持一键复制或下载为 `config` 文件。
 4. **会话切换与多开**
    * 单击左侧主机列表或主页卡片时，如果该主机已有正在连接的终端，会直接切换并聚焦到原有终端窗口。
    * 如需同一台服务器同时开多个终端，点击主机旁的 **`+`** 按钮即可新开并行会话。

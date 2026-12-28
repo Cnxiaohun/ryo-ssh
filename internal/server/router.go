@@ -73,6 +73,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("PUT /api/hosts/{id}", s.withAuth(s.handleUpdateHost))
 	s.mux.HandleFunc("DELETE /api/hosts/{id}", s.withAuth(s.handleDeleteHost))
 	s.mux.HandleFunc("POST /api/hosts/import-ssh-config", s.withAuth(s.handleImportSSHConfig))
+	s.mux.HandleFunc("GET /api/hosts/export-ssh-config", s.withAuth(s.handleExportSSHConfig))
 
 	// Credentials
 	s.mux.HandleFunc("GET /api/credentials", s.withAuth(s.handleListCredentials))

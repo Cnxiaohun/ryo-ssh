@@ -128,6 +128,7 @@
             <div class="side-btn-row">
               <button id="btn-new-host" class="btn-primary flex1">+ 新建主机</button>
               <button id="btn-import-ssh" class="btn-ghost" title="导入 ~/.ssh/config">导入</button>
+              <button id="btn-export-ssh" class="btn-ghost" title="导出为 OpenSSH Config">导出</button>
             </div>
           </div>
           <div id="host-list" class="scroll-list"></div>
@@ -507,6 +508,23 @@
         <button type="submit" class="btn-primary">解析并导入</button>
       </div>
     </form>
+  </div>
+
+  <!-- Export SSH Config Modal -->
+  <div id="modal-export" class="modal hidden">
+    <div class="modal-head">
+      <h3>导出 OpenSSH Config</h3>
+      <button class="icon-btn modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="export-ssh-meta" class="export-meta"></div>
+      <textarea id="export-ssh-text" class="code-textarea" rows="12" readonly></textarea>
+      <div class="modal-foot">
+        <button type="button" class="btn-ghost modal-close">关闭</button>
+        <button id="btn-copy-export-ssh" type="button" class="btn-ghost">复制内容</button>
+        <button id="btn-dl-export-ssh" type="button" class="btn-primary">下载 config</button>
+      </div>
+    </div>
   </div>
 
   <!-- Settings Modal -->

@@ -5,6 +5,7 @@ import (
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/pem"
+	"strings"
 	"testing"
 
 	"ryo-ssh/internal/crypto"
@@ -157,5 +158,83 @@ Host *
 	}
 	if imported[0].Host != "192.168.1.20" || imported[0].Port != 2222 || imported[0].Username != "admin" {
 		t.Fatalf("unexpected imported host: %+v", imported[0])
+	}
+}
+
+func TestExportOpenSSHConfig(t *testing.T) {
+	dir := t.TempDir()
+	mk, _ := crypto.LoadOrCreateMasterKey(dir + "/master.key")
+	st, _ := NewStore(dir, mk)
+
+	emptyCfg, count, err := st.ExportSSHConfig("1000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 0 || !strings.Contains(emptyCfg, "No saved hosts") {
+		t.Fatalf("unexpected empty export: count=%d cfg=%q", count, emptyCfg)
+	}
+
+	bastion, err := st.UpsertHost("1000", Host{
+		Name:     "Jump Box",
+		Group:    "Infra",
+		Host:     "jump.example.com",
+		Port:     22,
+		Username: "ops",
+		AuthType: AuthPassword,
+		Password: "top-secret-password",
+	}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = st.UpsertHost("1000", Host{
+		Name:         "Jump Box",
+		Group:        "Prod",
+		Host:         "10.0.1.50",
+		Port:         2222,
+		Username:     "deploy",
+		AuthType:     AuthPrivateKey,
+		PrivateKey:   "-----BEGIN PRIVATE KEY-----\nSECRET\n-----END PRIVATE KEY-----",
+		JumpHostID:   bastion.ID,
+		KeepAliveSec: 60,
+		Notes:        "IdentityFile: ~/.ssh/id_ed25519",
+	}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, count, err := st.ExportSSHConfig("1000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != 2 {
+		t.Fatalf("expected 2 exported hosts, got %d", count)
+	}
+	if strings.Contains(cfg, "top-secret-password") || strings.Contains(cfg, "BEGIN PRIVATE KEY") {
+		t.Fatalf("exported config leaked secrets:\n%s", cfg)
+	}
+	for _, want := range []string{
+		"Host Jump-Box\n",
+		"HostName jump.example.com\n",
+		"User ops\n",
+		"Host Jump-Box-2\n",
+		"HostName 10.0.1.50\n",
+		"Port 2222\n",
+		"User deploy\n",
+		"ProxyJump Jump-Box\n",
+		"ServerAliveInterval 60\n",
+		"IdentityFile ~/.ssh/id_ed25519\n",
+	} {
+		if !strings.Contains(cfg, want) {
+			t.Fatalf("expected %q in exported config:\n%s", want, cfg)
+		}
+	}
+
+	// Verify exported config round-trips cleanly back through ImportSSHConfig.
+	reimported, err := st.ImportSSHConfig("2000", cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(reimported) != 2 {
+		t.Fatalf("expected 2 re-imported hosts, got %d", len(reimported))
 	}
 }

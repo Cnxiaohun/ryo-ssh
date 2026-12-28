@@ -298,3 +298,48 @@ func TestDesktopWSConfigInMe(t *testing.T) {
 		t.Fatalf("unexpected /api/me desktop payload: %+v", body)
 	}
 }
+
+func TestExportSSHConfigEndpoint(t *testing.T) {
+	dir := t.TempDir()
+	mk, _ := crypto.LoadOrCreateMasterKey(dir + "/master.key")
+	st, _ := store.NewStore(dir, mk)
+	sm := sshmgr.NewSessionManager()
+	defer sm.CloseAll()
+
+	_, err := st.UpsertHost("desktop", store.Host{
+		Name:     "prod-web",
+		Group:    "Prod",
+		Host:     "192.168.10.20",
+		Port:     2200,
+		Username: "ubuntu",
+		AuthType: store.AuthPassword,
+		Password: "secret",
+	}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	srv, err := New(st, sm, auth.Extractor{AllowLocalDev: true, DefaultUserID: "desktop"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+
+	res, err := http.Get(ts.URL + "/api/hosts/export-ssh-config")
+	if err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/hosts/export-ssh-config failed: %v", err)
+	}
+	defer res.Body.Close()
+
+	var body struct {
+		Config string `json:"config"`
+		Count  int    `json:"count"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Count != 1 || !strings.Contains(body.Config, "Host prod-web") || !strings.Contains(body.Config, "Port 2200") || strings.Contains(body.Config, "secret") {
+		t.Fatalf("unexpected export response: %+v", body)
+	}
+}

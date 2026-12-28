@@ -1521,6 +1521,51 @@
     $('#btn-quick-connect').addEventListener('click', () => openModal('#modal-quick'));
     $('#btn-welcome-quick').addEventListener('click', () => openModal('#modal-quick'));
     $('#btn-import-ssh').addEventListener('click', () => openModal('#modal-import'));
+    $('#btn-export-ssh').addEventListener('click', async () => {
+      try {
+        const res = await api('api/hosts/export-ssh-config');
+        if (!res.count) {
+          toast('暂无可导出的主机', 'err');
+          return;
+        }
+        $('#export-ssh-meta').textContent = `已生成 ${res.count} 台主机配置（不包含密码与私钥明文），可直接保存为 ~/.ssh/config。`;
+        $('#export-ssh-text').value = res.config || '';
+        openModal('#modal-export');
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    });
+    $('#btn-copy-export-ssh').addEventListener('click', async () => {
+      const el = $('#export-ssh-text');
+      const text = el ? el.value : '';
+      if (!text) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          el.select();
+          document.execCommand('copy');
+        }
+        toast('已复制到剪贴板', 'ok');
+      } catch (_) {
+        el.select();
+        document.execCommand('copy');
+        toast('已复制到剪贴板', 'ok');
+      }
+    });
+    $('#btn-dl-export-ssh').addEventListener('click', () => {
+      const text = $('#export-ssh-text')?.value || '';
+      if (!text) return;
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'config';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
     $('#btn-new-snippet').addEventListener('click', () => openSnippetModal(null));
 
     $('#host-cred-source').addEventListener('change', syncHostFormVisibility);

@@ -440,6 +440,20 @@ button {
   height: 32px;
 }
 .side-btn-row { display: flex; gap: 6px; }
+.side-btn-row .btn-ghost { padding: 7px 9px; }
+
+.export-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.code-textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+  overflow-x: auto;
+}
 
 .hint-card {
   margin: 0 12px 6px;
