@@ -252,6 +252,8 @@
     monitorTimer: null,
     renderedLayout: null,
     renderedPaneIds: [],
+    wsBase: '',
+    wsToken: '',
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -262,7 +264,13 @@
   }
 
   function wsUrl(path) {
-    const u = new URL(path.replace(/^\/+/, ''), window.location.href);
+    const clean = path.replace(/^\/+/, '');
+    if (state.wsBase) {
+      const u = new URL(clean, state.wsBase);
+      if (state.wsToken) u.searchParams.set('token', state.wsToken);
+      return u.toString();
+    }
+    const u = new URL(clean, window.location.href);
     u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
     return u.toString();
   }
@@ -310,6 +318,11 @@
       const me = await api('api/me');
       state.user = me.user;
       state.locked = me.locked;
+      if (me.desktop) {
+        state.wsBase = me.wsBase || '';
+        state.wsToken = me.wsToken || '';
+        $('#btn-open-tab').classList.add('hidden');
+      }
       state.settings = { ...state.settings, ...me.settings };
       applyThemeAndSettings();
       $('#user-badge').textContent = 'ryo.hvncloud.com';

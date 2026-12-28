@@ -268,3 +268,33 @@ func TestEndToEndGatewayAuthSSHandSFTP(t *testing.T) {
 		t.Fatalf("unexpected sftp file content: %q", fileBody.Content)
 	}
 }
+
+func TestDesktopWSConfigInMe(t *testing.T) {
+	dir := t.TempDir()
+	mk, _ := crypto.LoadOrCreateMasterKey(dir + "/master.key")
+	st, _ := store.NewStore(dir, mk)
+	sm := sshmgr.NewSessionManager()
+	defer sm.CloseAll()
+
+	srv, err := New(st, sm, auth.Extractor{AllowLocalDev: true, DefaultUserID: "desktop"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.SetDesktopWS("ws://127.0.0.1:12345/", "tok-abc")
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+
+	res, err := http.Get(ts.URL + "/api/me")
+	if err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/me failed: %v", err)
+	}
+	defer res.Body.Close()
+
+	var body map[string]any
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	if body["desktop"] != true || body["wsBase"] != "ws://127.0.0.1:12345/" || body["wsToken"] != "tok-abc" {
+		t.Fatalf("unexpected /api/me desktop payload: %+v", body)
+	}
+}

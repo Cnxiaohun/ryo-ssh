@@ -13,11 +13,17 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request, id auth.Identi
 		writeStoreErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	resp := map[string]any{
 		"user":     id,
 		"locked":   locked,
 		"settings": settings,
-	})
+	}
+	if s.wsBase != "" {
+		resp["desktop"] = true
+		resp["wsBase"] = s.wsBase
+		resp["wsToken"] = s.wsToken
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 func (s *Server) handleVaultUnlock(w http.ResponseWriter, r *http.Request, id auth.Identity) {

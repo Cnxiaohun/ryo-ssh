@@ -1,6 +1,8 @@
 # Build outputs & packages
 /dist/
 *.fpk
+*.exe
+*.syso
 /fpk/ryo-ssh/app/bin/*
 !/fpk/ryo-ssh/app/bin/.gitkeep
 

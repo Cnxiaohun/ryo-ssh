@@ -1,7 +1,7 @@
 <div align="center">
   <img src="fpk/ryo-ssh/ICON_256.PNG" width="96" height="96" alt="Ryo SSH" />
   <h1>Ryo SSH</h1>
-  <p>面向飞牛 OS（fnOS）的轻量级原生 Web SSH 与 SFTP 客户端</p>
+  <p>面向飞牛 OS（fnOS）与 Windows 桌面的轻量级原生 Web SSH 与 SFTP 客户端</p>
   <p>
     <a href="https://ryo.hvncloud.com">项目主页</a> ·
     <a href="docs/GUIDE.md">使用说明</a> ·
@@ -25,8 +25,11 @@
 ## 目录结构
 
 ```text
-├── cmd/ryo-ssh/           # 主程序入口（Unix Socket / TCP / 健康检查）
-├── docs/                  # 静态主页 (ryo.hvncloud.com) 与使用说明 (GUIDE.md)
+├── cmd/
+│   ├── ryo-ssh/           # 飞牛 OS 服务端入口（Unix Socket / TCP / 健康检查）
+│   └── ryo-ssh-desktop/   # Windows 原生桌面端入口（Wails v2 / WebView2）
+├── desktop/               # Windows 图标资源与交叉编译脚本
+├── docs/                  # 静态主页与使用说明 (GUIDE.md)
 ├── internal/
 │   ├── auth/              # 飞牛统一网关身份提取
 │   ├── crypto/            # AES-256-GCM / HKDF / Argon2id 加密模块
@@ -45,10 +48,11 @@
 
 ```bash
 go test ./...
-bash fpk/build_fpk.sh
+bash fpk/build_fpk.sh       # 打包飞牛 .fpk
+bash desktop/build_windows.sh  # 交叉编译 Windows .exe
 ```
 
-打包产物输出至 `dist/ryo-ssh-<version>.fpk`。
+打包产物输出至 `dist/`。
 
 ## 开源协议
 

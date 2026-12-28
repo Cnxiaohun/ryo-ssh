@@ -18,8 +18,15 @@ type Server struct {
 	sessions      *sshmgr.SessionManager
 	auth          auth.Extractor
 	gatewayPrefix string
+	wsBase        string
+	wsToken       string
 	mux           *http.ServeMux
 	staticHandler http.Handler
+}
+
+func (s *Server) SetDesktopWS(wsBase, wsToken string) {
+	s.wsBase = wsBase
+	s.wsToken = wsToken
 }
 
 type contextKey string
