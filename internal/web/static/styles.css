@@ -92,6 +92,7 @@ html, body {
 .tabs-strip {
   flex: 1;
   min-width: 0;
+  height: 100%;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -258,6 +259,7 @@ button {
 
 /* Tab pills */
 .tab-pill {
+  position: relative;
   height: 30px;
   padding: 0 11px;
   border-radius: 8px;
@@ -272,6 +274,21 @@ button {
   max-width: 200px;
   flex-shrink: 0;
 }
+.tab-pill[draggable="true"] { cursor: grab; }
+.tab-pill.dragging { opacity: 0.42; cursor: grabbing; }
+.tab-pill.drag-over-before::before,
+.tab-pill.drag-over-after::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.tab-pill.drag-over-before::before { left: -4px; }
+.tab-pill.drag-over-after::after { right: -4px; }
 .tab-pill:hover {
   background: var(--bg-surface);
   color: var(--text);

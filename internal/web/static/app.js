@@ -884,16 +884,67 @@
     renderHosts();
   }
 
+  let draggingTabId = null;
+
+  function clearTabDragMarkers() {
+    $$('#tabs-container .tab-pill').forEach((el) => {
+      el.classList.remove('dragging', 'drag-over-before', 'drag-over-after');
+    });
+  }
+
+  function reorderSessionTab(dragId, targetId, insertAfter) {
+    if (!dragId || !targetId || dragId === targetId) return;
+    const fromIdx = state.paneOrder.indexOf(dragId);
+    const toIdx = state.paneOrder.indexOf(targetId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const nextOrder = state.paneOrder.filter((x) => x !== dragId);
+    const anchorIdx = nextOrder.indexOf(targetId);
+    const insertIdx = insertAfter ? anchorIdx + 1 : anchorIdx;
+    nextOrder.splice(insertIdx, 0, dragId);
+    if (nextOrder.every((id, i) => id === state.paneOrder[i])) return;
+    state.paneOrder = nextOrder;
+    state.renderedPaneIds = [];
+    renderWorkspace();
+  }
+
   function renderSessionTabs() {
     $('#btn-home-tab').classList.toggle('active', state.activeView === 'home');
     const wrap = $('#tabs-container');
     wrap.innerHTML = '';
+    if (!wrap.dataset.dndBound) {
+      wrap.dataset.dndBound = '1';
+      wrap.addEventListener('dragover', (e) => {
+        if (!draggingTabId) return;
+        if (e.target === wrap) {
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          clearTabDragMarkers();
+          const last = wrap.lastElementChild;
+          if (last && last.dataset.sessionId !== draggingTabId) {
+            last.classList.add('drag-over-after');
+          }
+        }
+      });
+      wrap.addEventListener('drop', (e) => {
+        if (e.target !== wrap) return;
+        e.preventDefault();
+        const srcId = draggingTabId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+        const lastId = state.paneOrder[state.paneOrder.length - 1];
+        draggingTabId = null;
+        clearTabDragMarkers();
+        if (srcId && lastId && srcId !== lastId) {
+          reorderSessionTab(srcId, lastId, true);
+        }
+      });
+    }
     state.paneOrder.forEach((id) => {
       const s = state.sessions.get(id);
       if (!s) return;
       const isAct = state.activeView === 'terminal' && id === state.focusedSessionId;
       const tab = document.createElement('div');
       tab.className = `tab-pill ${isAct ? 'active' : ''} ${s.info.status === 'closed' ? 'closed' : ''}`;
+      tab.draggable = true;
+      tab.dataset.sessionId = id;
       const chk = state.broadcastMode
         ? `<input type="checkbox" class="bc-chk" ${state.broadcastTargets.has(id) ? 'checked' : ''} />`
         : '';
@@ -903,6 +954,48 @@
         <span class="tab-name">${escHtml(s.info.hostName)}</span>
         <button class="tab-close" title="关闭">✕</button>
       `;
+      tab.addEventListener('dragstart', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.tab-close, .bc-chk')) {
+          e.preventDefault();
+          return;
+        }
+        draggingTabId = id;
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', id);
+        }
+        requestAnimationFrame(() => tab.classList.add('dragging'));
+      });
+      tab.addEventListener('dragover', (e) => {
+        if (!draggingTabId || draggingTabId === id) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        const rect = tab.getBoundingClientRect();
+        const after = e.clientX >= rect.left + rect.width / 2;
+        clearTabDragMarkers();
+        for (const el of wrap.children) {
+          if (el.dataset.sessionId === draggingTabId) el.classList.add('dragging');
+        }
+        tab.classList.add(after ? 'drag-over-after' : 'drag-over-before');
+      });
+      tab.addEventListener('dragleave', (e) => {
+        if (!tab.contains(e.relatedTarget)) {
+          tab.classList.remove('drag-over-before', 'drag-over-after');
+        }
+      });
+      tab.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const srcId = draggingTabId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+        const rect = tab.getBoundingClientRect();
+        const after = e.clientX >= rect.left + rect.width / 2;
+        draggingTabId = null;
+        clearTabDragMarkers();
+        reorderSessionTab(srcId, id, after);
+      });
+      tab.addEventListener('dragend', () => {
+        draggingTabId = null;
+        clearTabDragMarkers();
+      });
       tab.addEventListener('click', (e) => {
         if (e.target.classList.contains('bc-chk')) {
           if (e.target.checked) state.broadcastTargets.add(id);
@@ -1296,6 +1389,14 @@
       state.activeView = 'home';
       renderWorkspace();
     });
+
+    const tabsStripEl = $('#tabs-container');
+    tabsStripEl.addEventListener('wheel', (e) => {
+      if (e.deltaY !== 0 && tabsStripEl.scrollWidth > tabsStripEl.clientWidth) {
+        e.preventDefault();
+        tabsStripEl.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
 
     $$('.side-tab').forEach((t) => {
       t.addEventListener('click', () => {
