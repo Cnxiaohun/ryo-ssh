@@ -5,17 +5,19 @@
   <p>
     <a href="https://ryo.hvncloud.com">项目主页</a> ·
     <a href="docs/GUIDE.md">使用说明</a> ·
-    <a href="https://github.com/Cnxiaohun/ryo-ssh/releases">下载安装包 (.fpk)</a>
+    <a href="https://github.com/Cnxiaohun/ryo-ssh/releases">下载安装包 (.fpk / Windows .exe)</a>
   </p>
 </div>
 
-采用 Go 单二进制与离线内嵌前端构建，无需 Docker 及外部运行时，通过飞牛统一网关与本地 Unix Domain Socket 接入飞牛桌面。
+采用 Go 单二进制与离线内嵌前端构建，无需 Docker 及外部运行时。目前支持 **飞牛 OS（fnOS）**（通过飞牛统一网关与本地 Unix Domain Socket 原生接入飞牛桌面）与 **Windows 桌面端**（单文件免安装，本地加密存储，不写注册表）。
 
 > 详细安装、功能用法、凭据安全与升级/卸载说明请点击跳转：👉 **[使用说明](docs/GUIDE.md)**
 
 ## 功能特性
 
-- **飞牛桌面原生集成**：标准 `.fpk` 打包，以 `iframe` 形式嵌入飞牛桌面；通过 `X-Trim-Userid` 实现多用户数据与会话隔离。
+- **多端原生支持（fnOS & Windows）**：
+  - **飞牛 OS**：标准 `.fpk` 打包，以 `iframe` 形式嵌入飞牛桌面；通过 `X-Trim-Userid` 实现多用户数据与会话隔离。
+  - **Windows 桌面端**：基于 Wails v2 + 系统内置 WebView2 构建无边框原生窗口，单文件免安装、不写软件注册表，配置与凭据保存在 `%AppData%\ryo-ssh\`。
 - **凭据加密与复用**：本地 `master.key` + `HKDF-SHA256` 派生分用户密钥，以 `AES-256-GCM` 加密保存密码、SSH 私钥及口令；支持跨主机可复用凭据库、可选 `Argon2id` 主密码锁、跳板机（`ProxyJump`）与 `~/.ssh/config` 导入。
 - **多终端工作区**：离线内嵌 `@xterm/xterm`，支持多标签、单屏/左右/上下/四分屏、多会话同步广播输入、输出搜索（`Ctrl+F`）、64KB 回滚缓冲及断线重连。
 - **SFTP 与在线编辑**：内置远端目录浏览、拖拽上传、下载、新建/重命名/删除与 2MB 以内文本在线编辑。
