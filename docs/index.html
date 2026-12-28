@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ryo SSH — 飞牛 OS 原生 Web SSH &amp; SFTP 客户端</title>
+  <meta name="description" content="面向飞牛 OS（fnOS）的轻量级原生 Web SSH 与 SFTP 客户端，Go 单二进制构建，支持凭据加密保存、多标签分屏、SFTP 与无 Agent 监控。" />
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <img src="./logo.png" alt="Ryo SSH" class="brand-logo" />
+        <div>
+          <div class="brand-name">Ryo SSH</div>
+          <div class="brand-domain">ryo.hvncloud.com</div>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">功能</a>
+        <a href="#install">安装</a>
+        <a href="https://github.com/Cnxiaohun/ryo-ssh/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">使用说明</a>
+        <a href="https://github.com/Cnxiaohun/ryo-ssh" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn-sm" href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">下载 .fpk</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <img src="./logo.png" alt="Ryo SSH" class="hero-icon" />
+        <h1>Ryo SSH</h1>
+        <p class="hero-sub">
+          面向飞牛 OS（fnOS）的轻量级原生 Web SSH 与 SFTP 客户端。<br />
+          Go 单二进制 + 离线内嵌前端，无需 Docker，点开飞牛桌面即可直连。
+        </p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">下载安装包 (.fpk)</a>
+          <a class="btn-ghost" href="https://github.com/Cnxiaohun/ryo-ssh/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">使用说明</a>
+          <a class="btn-ghost" href="https://github.com/Cnxiaohun/ryo-ssh" target="_blank" rel="noopener">GitHub 源码</a>
+        </div>
+        <div class="spec-pills">
+          <span>Go 单二进制</span>
+          <span>~3.9 MB .fpk</span>
+          <span>AES-256-GCM 凭据库</span>
+          <span>离线 xterm.js</span>
+          <span>GPL-3.0 开源</span>
+        </div>
+
+        <!-- Static UI Preview Mockup -->
+        <div class="preview-window" aria-label="界面预览">
+          <div class="pw-titlebar">
+            <div class="pw-tabs">
+              <span class="pw-tab">主机</span>
+              <span class="pw-tab active"><i class="dot"></i> FNOS (127.0.0.1)</span>
+              <span class="pw-tab"><i class="dot"></i> Ningbo (110.42.44.59)</span>
+            </div>
+            <div class="pw-actions">
+              <span class="pw-pill green">快速连接</span>
+              <span class="pw-pill">广播</span>
+              <span class="pw-pill">文件</span>
+              <span class="pw-pill">命令</span>
+            </div>
+          </div>
+          <div class="pw-body">
+            <aside class="pw-sidebar">
+              <div class="pw-sb-head">
+                <img src="./logo.png" alt="" />
+                <div>
+                  <div class="pw-sb-title">Ryo SSH</div>
+                  <div class="pw-sb-dom">ryo.hvncloud.com</div>
+                </div>
+              </div>
+              <div class="pw-host active">
+                <span class="pw-badge green">NAS</span>
+                <div>
+                  <div class="pw-h-name">FNOS</div>
+                  <div class="pw-h-sub">cnxiaohun@127.0.0.1:22</div>
+                </div>
+              </div>
+              <div class="pw-host">
+                <span class="pw-badge orange">UBT</span>
+                <div>
+                  <div class="pw-h-name">Ningbo</div>
+                  <div class="pw-h-sub">root@110.42.44.59:22</div>
+                </div>
+              </div>
+              <div class="pw-host">
+                <span class="pw-badge red">RHEL</span>
+                <div>
+                  <div class="pw-h-name">Prod-Node</div>
+                  <div class="pw-h-sub">ops@10.0.1.50:2222</div>
+                </div>
+              </div>
+            </aside>
+            <div class="pw-term">
+              <div class="pw-monitor">
+                <span><b>CPU</b> 4.2%</span>
+                <span><b>MEM</b> 1.8G/16G</span>
+                <span><b>DISK</b> 41%</span>
+                <span><b>NET</b> ↓12.4K/s ↑3.1K/s</span>
+                <span class="pw-lat">2 ms</span>
+              </div>
+              <pre class="pw-code"><span class="c-green">cnxiaohun@fnos</span>:<span class="c-blue">~</span>$ uname -a
+Linux fnos 6.18.18-trim #1 SMP x86_64 GNU/Linux
+<span class="c-green">cnxiaohun@fnos</span>:<span class="c-blue">~</span>$ systemctl status ryo-ssh
+● ryo-ssh.service - active (running) · unix:/vol1/@appcenter/ryo-ssh/app.sock
+<span class="c-green">cnxiaohun@fnos</span>:<span class="c-blue">~</span>$ <span class="cursor"></span></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section">
+      <div class="container">
+        <h2>核心特性</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>飞牛桌面原生集成</h3>
+            <p>标准 <code>.fpk</code> 原生应用，通过飞牛统一网关与 Unix Domain Socket 通信，无需开放额外端口；读取 <code>X-Trim-Userid</code> 实现各飞牛用户数据与会话隔离。</p>
+          </div>
+          <div class="card">
+            <h3>凭据库与加密存储</h3>
+            <p>支持保存账号密码、SSH 私钥与私钥口令，提供可复用“凭据库”和跳板机串联。底层使用 <code>HKDF-SHA256</code> + <code>AES-256-GCM</code> 加密，并可选开启 <code>Argon2id</code> 主密码锁。</p>
+          </div>
+          <div class="card">
+            <h3>多标签分屏与命令广播</h3>
+            <p>内置离线 <code>xterm.js</code>，支持单屏、左右、上下与四分屏；开启「广播」后可将同一条指令同步发送到勾选的多台终端会话。</p>
+          </div>
+          <div class="card">
+            <h3>SFTP 文件管理与在线编辑</h3>
+            <p>侧栏内置 SFTP 浏览器，支持目录跳转、多文件拖拽上传、下载、新建/重命名/删除，以及 2MB 以内配置文件在线编辑保存。</p>
+          </div>
+          <div class="card">
+            <h3>无 Agent 监控 &amp; 快捷命令</h3>
+            <p>复用当前 SSH 连接低频采集 CPU、内存、磁盘、网速、负载与延迟；支持分类快捷命令和 <code>{{参数}}</code> 动态填参。</p>
+          </div>
+          <div class="card">
+            <h3>系统图标包与多主题</h3>
+            <p>内置 18 种 Linux 发行版与基础设施图标（Linux、Ubuntu、Debian、Red Hat、Fedora、飞牛/NAS、Docker 等），支持深浅主题与 9 套终端配色。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install -->
+    <section id="install" class="section section-alt">
+      <div class="container">
+        <h2>安装与升级</h2>
+        <div class="steps">
+          <div class="step">
+            <span class="step-num">01</span>
+            <div>
+              <h4>下载安装包</h4>
+              <p>从 <a href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">GitHub Releases</a> 下载最新的 <code>ryo-ssh-&lt;version&gt;.fpk</code>（目前提供 <code>x86_64</code> 构建）。</p>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-num">02</span>
+            <div>
+              <h4>飞牛应用中心安装</h4>
+              <p>进入飞牛桌面 <strong>应用中心 → 手动安装</strong> 上传 <code>.fpk</code>，按提示确认第三方包即可。</p>
+            </div>
+          </div>
+          <div class="step">
+            <span class="step-num">03</span>
+            <div>
+              <h4>升级与卸载保留</h4>
+              <p>后续版本直接上传新包覆盖升级即可保留配置；卸载向导默认勾选「保留配置与凭据」，可按需选择是否清除。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Ryo SSH · <code>ryo.hvncloud.com</code> · GPL-3.0 License</span>
+      <div class="footer-links">
+        <a href="https://github.com/Cnxiaohun/ryo-ssh/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">使用说明</a>
+        <a href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/Cnxiaohun/ryo-ssh" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

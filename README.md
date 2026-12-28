@@ -3,6 +3,7 @@
   <h1>Ryo SSH</h1>
   <p>面向飞牛 OS（fnOS）的轻量级原生 Web SSH 与 SFTP 客户端</p>
   <p>
+    <a href="https://ryo.hvncloud.com">项目主页</a> ·
     <a href="docs/GUIDE.md">使用说明</a> ·
     <a href="https://github.com/Cnxiaohun/ryo-ssh/releases">下载安装包 (.fpk)</a>
   </p>
@@ -25,7 +26,7 @@
 
 ```text
 ├── cmd/ryo-ssh/           # 主程序入口（Unix Socket / TCP / 健康检查）
-├── docs/GUIDE.md          # 独立使用说明文档
+├── docs/                  # 静态主页 (ryo.hvncloud.com) 与使用说明 (GUIDE.md)
 ├── internal/
 │   ├── auth/              # 飞牛统一网关身份提取
 │   ├── crypto/            # AES-256-GCM / HKDF / Argon2id 加密模块
