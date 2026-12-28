@@ -6,6 +6,7 @@ APP_SRC="$ROOT_DIR/fpk/ryo-ssh"
 DIST_DIR="$ROOT_DIR/dist"
 GO_BIN="${GO_BIN:-/tmp/go-sdk/go/bin/go}"
 SRC_ICON="$ROOT_DIR/fpk/source_icon.png"
+VER="${VERSION:-1.0.15}"
 
 mkdir -p "$APP_SRC/app/bin" "$APP_SRC/app/ui/images" "$DIST_DIR"
 
@@ -34,6 +35,6 @@ cd "$DIST_DIR"
 rm -f fn-ssh.fpk fn-ssh-*.fpk ryo-ssh.fpk ryo-ssh-*.fpk
 fnpack build -d "$APP_SRC"
 if [ -f "$DIST_DIR/ryo-ssh.fpk" ]; then
-    mv "$DIST_DIR/ryo-ssh.fpk" "$DIST_DIR/ryo-ssh-1.0.15.fpk"
+    mv "$DIST_DIR/ryo-ssh.fpk" "$DIST_DIR/ryo-ssh-fnos-amd64-${VER}.fpk"
 fi
 ls -lh "$DIST_DIR"

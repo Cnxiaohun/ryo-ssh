@@ -8,7 +8,7 @@
 
 ### 1. 安装（飞牛 OS & Windows）
 * **飞牛 OS**：
-  1. 前往 [Releases](https://github.com/Cnxiaohun/ryo-ssh/releases) 下载最新的 `.fpk` 安装包（当前支持 `x86_64` 架构）。
+  1. 前往 [Releases](https://github.com/Cnxiaohun/ryo-ssh/releases) 下载 `ryo-ssh-fnos-amd64-<version>.fpk`（当前支持 `x86_64` 架构）。
   2. 登录飞牛 OS 桌面 → 打开 **应用中心** → 点击右上角 **手动安装** → 上传 `.fpk` 文件。
   3. 因为属于第三方未签名包，按系统提示确认继续安装即可；完成后 **Ryo SSH** 图标会出现在飞牛桌面。
 * **Windows 桌面端**：
