@@ -13,6 +13,12 @@
 
 > 详细安装参数、多端存储路径、安全暴露建议与升级卸载说明见：**[使用说明](docs/GUIDE.md)**
 
+## 界面预览
+
+<div align="center">
+  <img src="docs/preview.png" alt="Ryo SSH 界面预览（分屏终端 + 实时监控 + SFTP）" width="100%" />
+</div>
+
 ## 功能特性
 
 - **多端原生支持（fnOS / Windows / macOS / Linux）**：
