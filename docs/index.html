@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ryo SSH — 飞牛 OS &amp; Windows 原生 Web SSH &amp; SFTP 客户端</title>
-  <meta name="description" content="面向飞牛 OS（fnOS）与 Windows 桌面的轻量级原生 Web SSH 与 SFTP 客户端，Go 单二进制构建，支持凭据加密保存、多标签分屏、SFTP 与无 Agent 监控。" />
+  <title>Ryo SSH — 跨平台轻量级 Web SSH &amp; SFTP 客户端</title>
+  <meta name="description" content="面向飞牛 OS（fnOS）、Windows、macOS、Linux 与 Docker 的跨平台轻量级 Web SSH &amp; SFTP 客户端，Go 单二进制构建，支持凭据加密保存、多标签拖拽与分屏、SFTP、OpenSSH Config 导入导出及无 Agent 监控。" />
   <link rel="icon" type="image/png" href="./logo.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -23,7 +23,7 @@
         <a href="#install">安装</a>
         <a href="https://github.com/Cnxiaohun/ryo-ssh/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">使用说明</a>
         <a href="https://github.com/Cnxiaohun/ryo-ssh" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn-sm" href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">下载 .fpk / .exe</a>
+        <a class="btn-sm" href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">下载发布包</a>
       </nav>
     </div>
   </header>
@@ -35,19 +35,19 @@
         <img src="./logo.png" alt="Ryo SSH" class="hero-icon" />
         <h1>Ryo SSH</h1>
         <p class="hero-sub">
-          面向飞牛 OS（fnOS）与 Windows 桌面的轻量级原生 Web SSH 与 SFTP 客户端。<br />
-          Go 单二进制 + 离线内嵌前端，无需 Docker，支持飞牛桌面与 Windows 单文件免安装运行。
+          面向飞牛 OS（fnOS）、Windows、macOS、Linux 与 Docker 的轻量级 Web SSH &amp; SFTP 客户端。<br />
+          Go 单二进制 + 离线内嵌前端构建，免外部运行时；提供飞牛原生应用、无边框桌面端及跨架构独立服务端。
         </p>
         <div class="hero-actions">
-          <a class="btn-primary" href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">下载安装包 (.fpk / .exe)</a>
+          <a class="btn-primary" href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">下载全平台版本</a>
           <a class="btn-ghost" href="https://github.com/Cnxiaohun/ryo-ssh/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">使用说明</a>
           <a class="btn-ghost" href="https://github.com/Cnxiaohun/ryo-ssh" target="_blank" rel="noopener">GitHub 源码</a>
         </div>
         <div class="spec-pills">
           <span>Go 单二进制</span>
-          <span>飞牛 .fpk &amp; Windows .exe</span>
+          <span>fnOS / Win / macOS / Linux / Docker</span>
           <span>AES-256-GCM 凭据库</span>
-          <span>离线 xterm.js</span>
+          <span>OpenSSH 导入/导出</span>
           <span>GPL-3.0 开源</span>
         </div>
 
@@ -122,16 +122,16 @@ Linux fnos 6.18.18-trim #1 SMP x86_64 GNU/Linux
         <h2>核心特性</h2>
         <div class="grid">
           <div class="card">
-            <h3>多端原生支持（fnOS &amp; Windows）</h3>
-            <p>飞牛端以标准 <code>.fpk</code> 通过统一网关与 Unix Domain Socket 接入，按 <code>X-Trim-Userid</code> 隔离数据；Windows 端基于 Wails v2 + WebView2 单文件免安装，本地配置保存于 <code>%AppData%\ryo-ssh\</code>。</p>
+            <h3>多平台与多架构支持</h3>
+            <p>提供飞牛 <code>.fpk</code>（<code>amd64</code> / <code>arm64</code>）、Windows 无边框桌面（<code>x64</code> / <code>ARM64</code>，可选本机/局域网 Web 监听）、macOS（Intel / M 系列）、Linux 5 架构单二进制与 Docker Compose。</p>
           </div>
           <div class="card">
-            <h3>凭据库与加密存储</h3>
-            <p>支持保存账号密码、SSH 私钥与私钥口令，提供可复用“凭据库”和跳板机串联。底层使用 <code>HKDF-SHA256</code> + <code>AES-256-GCM</code> 加密，并可选开启 <code>Argon2id</code> 主密码锁。</p>
+            <h3>凭据库与 OpenSSH 导入/导出</h3>
+            <p>以 <code>HKDF-SHA256</code> + <code>AES-256-GCM</code> 加密保存密码、私钥与跳板机，支持可选 <code>Argon2id</code> 主密码锁，并支持 <code>~/.ssh/config</code> 批量导入与脱敏导出。</p>
           </div>
           <div class="card">
-            <h3>多标签分屏与命令广播</h3>
-            <p>内置离线 <code>xterm.js</code>，支持单屏、左右、上下与四分屏；开启「广播」后可将同一条指令同步发送到勾选的多台终端会话。</p>
+            <h3>多标签拖拽分屏与命令广播</h3>
+            <p>内置离线 <code>xterm.js</code>，支持顶部标签拖拽排序、单屏/左右/上下/四分屏与多会话同步广播输入，并保留 64KB 断线重连缓冲。</p>
           </div>
           <div class="card">
             <h3>SFTP 文件管理与在线编辑</h3>
@@ -165,14 +165,14 @@ Linux fnos 6.18.18-trim #1 SMP x86_64 GNU/Linux
             <span class="step-num">02</span>
             <div>
               <h4>安装与运行</h4>
-              <p>飞牛端通过 <strong>应用中心 → 手动安装</strong> 上传 <code>.fpk</code>；Windows 端双击 <code>.exe</code> 即可使用；macOS / Linux 解压后运行 <code>./ryo-ssh --open</code>（或双击 <code>Ryo SSH.command</code>）浏览器访问 <code>127.0.0.1:8822</code>。</p>
+              <p>飞牛端通过 <strong>应用中心 → 手动安装</strong> 上传 <code>.fpk</code>；Windows 端双击 <code>.exe</code> 即可使用；macOS / Linux 解压运行 <code>./ryo-ssh --open</code>（或双击 <code>Ryo SSH.command</code>）；Docker 执行 <code>docker compose up -d --build</code>。</p>
             </div>
           </div>
           <div class="step">
             <span class="step-num">03</span>
             <div>
-              <h4>升级与卸载保留</h4>
-              <p>后续版本直接上传新包覆盖升级即可保留配置；卸载向导默认勾选「保留配置与凭据」，可按需选择是否清除。</p>
+              <h4>升级、备份与安全建议</h4>
+              <p>飞牛端支持直接覆盖升级保留配置；局域网或 Docker 暴露服务时请前置网关/反代鉴权并启用 <code>Argon2id</code> 主密码锁（详见使用说明）。</p>
             </div>
           </div>
         </div>
