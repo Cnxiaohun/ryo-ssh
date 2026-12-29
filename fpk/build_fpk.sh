@@ -22,19 +22,41 @@ else
     python3 "$ROOT_DIR/fpk/gen_icons.py"
 fi
 
-echo "==> Building Go binary (linux/amd64, CGO_ENABLED=0)..."
-cd "$ROOT_DIR"
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOPATH="${GOPATH:-/tmp/gopath}" GOCACHE="${GOCACHE:-/tmp/gocache}" \
-    "$GO_BIN" build -trimpath -ldflags="-s -w -X main.appVersion=${VER}" -o "$APP_SRC/app/bin/ryo-ssh" ./cmd/ryo-ssh
-
-chmod +x "$APP_SRC/app/bin/ryo-ssh"
-chmod +x "$APP_SRC/cmd/"*
-
-echo "==> Packaging .fpk via fnpack..."
+echo "==> Packaging .fpk via fnpack (amd64 & arm64)..."
 cd "$DIST_DIR"
 rm -f fn-ssh.fpk fn-ssh-*.fpk ryo-ssh.fpk ryo-ssh-*.fpk
-fnpack build -d "$APP_SRC"
-if [ -f "$DIST_DIR/ryo-ssh.fpk" ]; then
-    mv "$DIST_DIR/ryo-ssh.fpk" "$DIST_DIR/ryo-ssh-fnos-amd64-${VER}.fpk"
-fi
-ls -lh "$DIST_DIR"
+
+STAGE_DIR="$(mktemp -d)"
+trap 'rm -rf "$STAGE_DIR"' EXIT
+
+build_fpk_arch() {
+    local GOARCH="$1"
+    local FNOS_PLATFORM="$2"
+    local OUT_ARCH="$3"
+    local STAGE_APP="$STAGE_DIR/ryo-ssh-${OUT_ARCH}"
+
+    rm -rf "$STAGE_APP"
+    cp -a "$APP_SRC" "$STAGE_APP"
+    sed -i "s/^platform[[:space:]]*=.*/platform                   = ${FNOS_PLATFORM}/" "$STAGE_APP/manifest"
+
+    echo "==> Building Go binary (linux/${GOARCH}, CGO_ENABLED=0)..."
+    (cd "$ROOT_DIR" && CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" GOPATH="${GOPATH:-/tmp/gopath}" GOCACHE="${GOCACHE:-/tmp/gocache}" \
+        "$GO_BIN" build -trimpath -ldflags="-s -w -X main.appVersion=${VER}" -o "$STAGE_APP/app/bin/ryo-ssh" ./cmd/ryo-ssh)
+    chmod +x "$STAGE_APP/app/bin/ryo-ssh"
+    chmod +x "$STAGE_APP/cmd/"*
+
+    # Keep amd64 binary in source tree for local checks
+    if [ "$GOARCH" = "amd64" ]; then
+        cp "$STAGE_APP/app/bin/ryo-ssh" "$APP_SRC/app/bin/ryo-ssh"
+    fi
+
+    rm -f "$DIST_DIR/ryo-ssh.fpk"
+    fnpack build -d "$STAGE_APP"
+    if [ -f "$DIST_DIR/ryo-ssh.fpk" ]; then
+        mv "$DIST_DIR/ryo-ssh.fpk" "$DIST_DIR/ryo-ssh-fnos-${OUT_ARCH}-${VER}.fpk"
+    fi
+}
+
+build_fpk_arch "amd64" "x86" "amd64"
+build_fpk_arch "arm64" "arm" "arm64"
+ls -lh "$DIST_DIR"/ryo-ssh-fnos-*.fpk

@@ -6,14 +6,17 @@
 
 ## 一、安装、升级与卸载
 
-### 1. 安装（飞牛 OS & Windows）
+### 1. 安装（飞牛 OS / Windows / 通用 Linux）
 * **飞牛 OS**：
-  1. 前往 [Releases](https://github.com/Cnxiaohun/ryo-ssh/releases) 下载 `ryo-ssh-fnos-amd64-<version>.fpk`（当前支持 `x86_64` 架构）。
+  1. 前往 [Releases](https://github.com/Cnxiaohun/ryo-ssh/releases) 下载对应架构的安装包：`ryo-ssh-fnos-amd64-<version>.fpk`（x86_64）或 `ryo-ssh-fnos-arm64-<version>.fpk`（ARM64）。
   2. 登录飞牛 OS 桌面 → 打开 **应用中心** → 点击右上角 **手动安装** → 上传 `.fpk` 文件。
   3. 因为属于第三方未签名包，按系统提示确认继续安装即可；完成后 **Ryo SSH** 图标会出现在飞牛桌面。
 * **Windows 桌面端**：
-  1. 前往 [Releases](https://github.com/Cnxiaohun/ryo-ssh/releases) 下载 `ryo-ssh-windows-amd64-<version>.exe`（基于 Wails v2 + 系统内置 WebView2，单文件免安装）。
+  1. 前往 [Releases](https://github.com/Cnxiaohun/ryo-ssh/releases) 下载 `ryo-ssh-windows-amd64-<version>.exe`（x64）或 `ryo-ssh-windows-arm64-<version>.exe`（ARM64），基于 Wails v2 + 系统内置 WebView2，单文件免安装。
   2. 双击直接运行即可（Windows 10/11 已内置 WebView2 运行时）；本地配置与加密凭据保存在 `%AppData%\ryo-ssh\`。
+* **通用 Linux 独立版**：
+  1. 前往 [Releases](https://github.com/Cnxiaohun/ryo-ssh/releases) 下载对应架构压缩包 `ryo-ssh-linux-<arch>-<version>.tar.gz`（支持 `amd64` / `arm64` / `armv7` / `loong64` / `riscv64`）。
+  2. 解压后直接运行 `./ryo-ssh`，默认监听 `http://127.0.0.1:8822` 并使用 `./data/` 保存加密配置；如需局域网访问可运行 `./ryo-ssh --listen 0.0.0.0:8822 --allow-local-dev`。
 
 ### 2. 覆盖升级
 * 直接在应用中心通过 **手动安装** 上传新版 `.fpk` 覆盖即可，已保存的服务器配置、凭据库与主密钥会完整保留（**不要先卸载再安装**）。
