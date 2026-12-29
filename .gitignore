@@ -3,8 +3,8 @@
 *.fpk
 *.exe
 *.syso
-/fpk/ryo-ssh/app/bin/*
-!/fpk/ryo-ssh/app/bin/.gitkeep
+/packaging/fpk/ryo-ssh/app/bin/*
+!/packaging/fpk/ryo-ssh/app/bin/.gitkeep
 
 # Runtime data & secrets
 data/

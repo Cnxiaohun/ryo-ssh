@@ -1,11 +1,11 @@
 #!/bin/bash
 set -eu
 
-ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-APP_SRC="$ROOT_DIR/fpk/ryo-ssh"
+ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
+APP_SRC="$ROOT_DIR/packaging/fpk/ryo-ssh"
 DIST_DIR="$ROOT_DIR/dist"
 GO_BIN="${GO_BIN:-/tmp/go-sdk/go/bin/go}"
-SRC_ICON="$ROOT_DIR/fpk/source_icon.png"
+SRC_ICON="$ROOT_DIR/packaging/source_icon.png"
 VER="${VERSION:-1.0.18}"
 
 mkdir -p "$APP_SRC/app/bin" "$APP_SRC/app/ui/images" "$DIST_DIR"
@@ -19,7 +19,7 @@ if [ -f "$SRC_ICON" ] && command -v ffmpeg >/dev/null 2>&1; then
     cp "$APP_SRC/ICON_256.PNG" "$APP_SRC/app/ui/images/icon_256.png"
     cp "$APP_SRC/ICON.PNG" "$ROOT_DIR/internal/web/static/logo.png"
 else
-    python3 "$ROOT_DIR/fpk/gen_icons.py"
+    python3 "$ROOT_DIR/packaging/fpk/gen_icons.py"
 fi
 
 echo "==> Packaging .fpk via fnpack (amd64 & arm64)..."

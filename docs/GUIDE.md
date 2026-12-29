@@ -90,10 +90,10 @@ docker compose up -d --build
 
 ```bash
 # 构建当前平台镜像并导出 dist/ryo-ssh-docker-<arch>-<ver>.tar.gz
-bash docker/build_docker.sh
+bash packaging/docker/build_docker.sh
 
 # 使用 buildx 构建多架构镜像（linux/amd64,linux/arm64,linux/arm/v7）
-MULTIARCH=1 bash docker/build_docker.sh
+MULTIARCH=1 bash packaging/docker/build_docker.sh
 ```
 
 ---

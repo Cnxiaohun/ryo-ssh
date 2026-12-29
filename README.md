@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="fpk/ryo-ssh/ICON_256.PNG" width="96" height="96" alt="Ryo SSH" />
+  <img src="packaging/fpk/ryo-ssh/ICON_256.PNG" width="96" height="96" alt="Ryo SSH" />
   <h1>Ryo SSH</h1>
   <p>面向飞牛 OS（fnOS）、Windows、macOS、Linux 与 Docker 的跨平台轻量级 Web SSH 与 SFTP 客户端</p>
   <p>
@@ -30,15 +30,8 @@
 
 ```text
 ├── cmd/
-│   ├── ryo-ssh/           # 飞牛 OS / 通用 Linux 服务端入口（Unix Socket / TCP / 健康检查）
+│   ├── ryo-ssh/           # 飞牛 OS / 通用服务端入口（Unix Socket / TCP / 健康检查）
 │   └── ryo-ssh-desktop/   # Windows 原生桌面端入口（Wails v2 / WebView2）
-├── desktop/               # Windows 图标资源与多架构交叉编译脚本（amd64 / arm64）
-├── docker/                # Docker 镜像构建与导出脚本
-├── docs/                  # 静态主页与使用说明 (GUIDE.md)
-├── linux/                 # 通用 Linux 多架构单二进制打包脚本
-├── macos/                 # macOS Intel / Apple Silicon 打包脚本
-├── Dockerfile             # 多阶段多架构 Docker 镜像定义
-├── docker-compose.yml     # Docker Compose 一键启动配置
 ├── internal/
 │   ├── auth/              # 飞牛统一网关身份提取
 │   ├── crypto/            # AES-256-GCM / HKDF / Argon2id 加密模块
@@ -46,9 +39,17 @@
 │   ├── sshmgr/            # SSH 拨号、PTY 会话缓冲、SFTP 与监控采集
 │   ├── server/            # HTTP / WebSocket 路由与 API
 │   └── web/               # 内嵌静态前端与离线 xterm.js
-└── fpk/
-    ├── build_fpk.sh       # 编译并打包飞牛 amd64 / arm64 .fpk
-    └── ryo-ssh/           # fnOS .fpk 清单、生命周期脚本与卸载向导
+├── packaging/
+│   ├── build_all.sh       # 一键编出全平台构建包
+│   ├── source_icon.png    # 各平台共用源图标
+│   ├── fpk/               # 飞牛 OS .fpk 打包脚本、清单与生命周期脚本
+│   ├── windows/           # Windows 图标资源与多架构交叉编译脚本（amd64 / arm64）
+│   ├── macos/             # macOS Intel / Apple Silicon 打包脚本
+│   ├── linux/             # 通用 Linux 多架构单二进制打包脚本
+│   └── docker/            # Docker 镜像构建与导出脚本
+├── docs/                  # 静态主页与使用说明 (GUIDE.md)
+├── Dockerfile             # 多阶段多架构 Docker 镜像定义
+└── docker-compose.yml     # Docker Compose 一键启动配置
 ```
 
 ## 源码构建
@@ -57,11 +58,12 @@
 
 ```bash
 go test ./...
-bash fpk/build_fpk.sh        # 打包飞牛 amd64 / arm64 .fpk
-bash desktop/build_windows.sh # 交叉编译 Windows amd64 / arm64 .exe
-bash linux/build_linux.sh    # 交叉编译通用 Linux 多架构 .tar.gz
-bash macos/build_macos.sh    # 交叉编译 macOS Intel / M 系列 .tar.gz
-docker compose up -d --build # 使用 Docker Compose 本地构建并启动
+bash packaging/build_all.sh             # 一键构建全平台包至 dist/
+bash packaging/fpk/build_fpk.sh         # 仅打包飞牛 amd64 / arm64 .fpk
+bash packaging/windows/build_windows.sh # 仅编译 Windows amd64 / arm64 .exe
+bash packaging/linux/build_linux.sh     # 仅编译通用 Linux 多架构 .tar.gz
+bash packaging/macos/build_macos.sh     # 仅编译 macOS Intel / M 系列 .tar.gz
+docker compose up -d --build            # 使用 Docker Compose 本地构建并启动
 ```
 
 打包产物输出至 `dist/`。

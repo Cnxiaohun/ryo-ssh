@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 
-ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
 VER="${VERSION:-1.0.18}"
 IMAGE="${IMAGE:-ryo-ssh}"

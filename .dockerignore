@@ -9,6 +9,6 @@ data
 *.pid
 *.log
 *.sock
-fpk/ryo-ssh/app/bin/ryo-ssh
+packaging/fpk/ryo-ssh/app/bin/ryo-ssh
 Thumbs.db
 .DS_Store

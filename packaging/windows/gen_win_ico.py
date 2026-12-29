@@ -3,8 +3,8 @@ import struct
 import subprocess
 import tempfile
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC_ICON = os.path.join(ROOT, "fpk", "source_icon.png")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SRC_ICON = os.path.join(ROOT, "packaging", "source_icon.png")
 OUT_ICO = os.path.join(ROOT, "cmd", "ryo-ssh-desktop", "appicon.ico")
 OUT_PNG = os.path.join(ROOT, "cmd", "ryo-ssh-desktop", "appicon.png")
 
