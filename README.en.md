@@ -22,27 +22,14 @@ Built with a single Go binary and an offline embedded frontend—no external run
 
 ## Features
 
-### Platform Coverage
-
-| Platform | Package & Notes |
-| --- | --- |
-| **fnOS** | Native `.fpk` packages (`amd64` / `arm64`) integrated into the fnOS desktop, with isolated storage and sessions per fnOS account |
-| **Windows Desktop** | Frameless portable `.exe` (`x64` / `ARM64`) powered by system WebView2, with optional local or LAN Web access |
-| **macOS** | Standalone archives for Intel and Apple Silicon, bundled with `Ryo SSH.command` for one-click launch |
-| **Linux & Docker** | Single binaries for `amd64` / `arm64` / `armv7` / `loong64` / `riscv64`, plus a ready-to-run `docker compose` setup |
-
-### Workspace & Everyday Tools
-
-- **Tabs & Split Panes**: Drag to reorder terminal tabs, switch between `1x1`, `1x2`, `2x1`, and `2x2` split views, search output, or broadcast input across selected sessions.
-- **Built-in SFTP**: Browse remote directories right in the sidebar, drag-and-drop upload, download, rename, and edit small config files inline.
-- **Adaptive Status Bar**: Samples host metrics over the existing SSH connection—temperature sensors and NVIDIA/DRM GPUs show up automatically when detected, and stay hidden when unavailable.
-- **Command Snippets**: Organize reusable commands by category with `{{param}}` prompts before execution.
-
-### Security & Customization
-
-- **Encrypted Credential Vault**: Passwords, private keys, passphrases, and `ProxyJump` settings are encrypted on disk with `AES-256-GCM`, with an optional `Argon2id` master-password lock.
-- **OpenSSH Compatibility**: Import existing entries from `~/.ssh/config`, or export sanitized connection profiles for standard SSH clients.
-- **Themes, Icons & Language**: Includes 18 host icons, light/dark themes, 9 terminal color schemes, a mobile touch keybar, automatic Chinese/English UI switching, and GitHub update notifications.
+- Available as fnOS `.fpk` packages, frameless Windows desktop executables (WebView2), macOS & Linux single binaries, and Docker images
+- Drag-to-reorder tabs, `1x1` / `1x2` / `2x1` / `2x2` split panes, terminal search (`Ctrl+F`), and multi-session broadcast input
+- Built-in SFTP sidebar for browsing, drag-and-drop uploads, downloads, and inline editing of small config files
+- Agentless host monitoring over the active SSH connection, automatically showing temperature sensors and NVIDIA/DRM GPUs when available
+- Encrypted credential storage (`AES-256-GCM`) with reusable credentials, optional `Argon2id` master-password lock, and `ProxyJump` support
+- Batch import from `~/.ssh/config` and sanitized config export without secrets
+- Categorized command snippets with `{{param}}` prompts, 18 host icons, light/dark themes, and 9 terminal color schemes
+- Chinese & English UI switching (auto-detected from system language), mobile virtual keybar, and GitHub release update notifications
 
 ## Repository Layout
 
