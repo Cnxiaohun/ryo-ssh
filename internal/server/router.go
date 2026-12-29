@@ -23,6 +23,7 @@ type Server struct {
 	version       string
 	webSync       func(store.UserSettings) (string, string)
 	webStatus     func() (string, string)
+	updater       *updateChecker
 	mux           *http.ServeMux
 	staticHandler http.Handler
 }
@@ -71,6 +72,7 @@ func New(st *store.Store, sm *sshmgr.SessionManager, extractor auth.Extractor, g
 		sessions:      sm,
 		auth:          extractor,
 		gatewayPrefix: gatewayPrefix,
+		updater:       newUpdateChecker(),
 		mux:           http.NewServeMux(),
 		staticHandler: http.FileServer(http.FS(sub)),
 	}
@@ -85,6 +87,7 @@ func (s *Server) registerRoutes() {
 
 	// Auth & Vault
 	s.mux.HandleFunc("GET /api/me", s.withAuth(s.handleMe))
+	s.mux.HandleFunc("GET /api/version/check", s.withAuth(s.handleCheckUpdate))
 	s.mux.HandleFunc("POST /api/vault/unlock", s.withAuth(s.handleVaultUnlock))
 	s.mux.HandleFunc("POST /api/vault/lock", s.withAuth(s.handleVaultLock))
 	s.mux.HandleFunc("POST /api/vault/lock-config", s.withAuth(s.handleVaultLockConfig))

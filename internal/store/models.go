@@ -88,6 +88,7 @@ type UserSettings struct {
 	AutoLockMinutes     int    `json:"autoLockMinutes"`
 	WebListenMode       string `json:"webListenMode,omitempty"` // Desktop optional web listener: "local" | "lan" | "off"
 	WebListenPort       int    `json:"webListenPort,omitempty"`
+	Language            string `json:"language,omitempty"` // "auto" | "zh" | "en"
 }
 
 // UserVault holds all encrypted user data on disk.

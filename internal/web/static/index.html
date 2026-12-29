@@ -10,91 +10,91 @@
     }
   </script>
   <link rel="stylesheet" href="./vendor/xterm.css" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.18" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.19" />
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Unified Termius / Tabby style Top Tab & Action Bar -->
+    <!-- Unified Top Tab & Action Bar -->
     <header class="titlebar">
       <div class="titlebar-left">
-        <button id="btn-toggle-sidebar" class="icon-btn" title="展开/收起侧边栏">
+        <button id="btn-toggle-sidebar" class="icon-btn" title="展开/收起侧边栏" data-i18n-title="titlebar.toggleSidebar">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
         </button>
 
-        <button id="btn-home-tab" class="tab-pill home-tab active" title="主机">
+        <button id="btn-home-tab" class="tab-pill home-tab active" title="主机" data-i18n-title="titlebar.home">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
-          <span>主机</span>
+          <span data-i18n="titlebar.home">主机</span>
         </button>
       </div>
 
       <div id="tabs-container" class="tabs-strip"></div>
 
       <div class="titlebar-actions">
-        <button id="btn-quick-connect" class="btn-accent-pill" title="快速连接">
+        <button id="btn-quick-connect" class="btn-accent-pill" title="快速连接" data-i18n-title="titlebar.quickConnect">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-          <span>快速连接</span>
+          <span data-i18n="titlebar.quickConnect">快速连接</span>
         </button>
 
         <div class="divider-v"></div>
 
-        <div class="layout-switch" title="分屏模式">
-          <button class="layout-btn active" data-layout="1x1" title="单屏">
+        <div class="layout-switch" title="分屏模式" data-i18n-title="titlebar.splitMode">
+          <button class="layout-btn active" data-layout="1x1" title="单屏" data-i18n-title="titlebar.layout1x1">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
           </button>
-          <button class="layout-btn" data-layout="1x2" title="左右分屏">
+          <button class="layout-btn" data-layout="1x2" title="左右分屏" data-i18n-title="titlebar.layout1x2">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg>
           </button>
-          <button class="layout-btn" data-layout="2x1" title="上下分屏">
+          <button class="layout-btn" data-layout="2x1" title="上下分屏" data-i18n-title="titlebar.layout2x1">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/></svg>
           </button>
-          <button class="layout-btn" data-layout="2x2" title="四分屏">
+          <button class="layout-btn" data-layout="2x2" title="四分屏" data-i18n-title="titlebar.layout2x2">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/><path d="M3 12h18"/></svg>
           </button>
         </div>
 
-        <button id="btn-broadcast" class="icon-btn-pill" title="多会话广播输入">
+        <button id="btn-broadcast" class="icon-btn-pill" title="多会话广播输入" data-i18n-title="titlebar.broadcastTitle">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
-          <span class="hide-md">广播</span>
+          <span class="hide-md" data-i18n="titlebar.broadcast">广播</span>
         </button>
 
-        <button id="btn-search-term" class="icon-btn" title="搜索终端输出 (Ctrl+F)">
+        <button id="btn-search-term" class="icon-btn" title="搜索终端输出 (Ctrl+F)" data-i18n-title="titlebar.searchTitle">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         </button>
 
-        <button id="btn-toggle-sftp" class="icon-btn-pill" title="SFTP 文件管理">
+        <button id="btn-toggle-sftp" class="icon-btn-pill" title="SFTP 文件管理" data-i18n-title="titlebar.filesTitle">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
-          <span class="hide-md">文件</span>
+          <span class="hide-md" data-i18n="titlebar.files">文件</span>
         </button>
 
-        <button id="btn-toggle-snippets" class="icon-btn-pill" title="快捷命令片段">
+        <button id="btn-toggle-snippets" class="icon-btn-pill" title="快捷命令片段" data-i18n-title="titlebar.snippetsTitle">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-          <span class="hide-md">命令</span>
+          <span class="hide-md" data-i18n="titlebar.snippets">命令</span>
         </button>
 
-        <button id="btn-toggle-monitor" class="icon-btn active" title="实时系统监控">
+        <button id="btn-toggle-monitor" class="icon-btn active" title="实时系统监控" data-i18n-title="titlebar.monitorTitle">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
         </button>
 
-        <button id="btn-vault-lock-state" class="icon-btn hidden" title="锁定凭据保险库">
+        <button id="btn-vault-lock-state" class="icon-btn hidden" title="锁定凭据保险库" data-i18n-title="titlebar.lockTitle">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </button>
 
-        <button id="btn-settings" class="icon-btn" title="设置">
+        <button id="btn-settings" class="icon-btn" title="设置" data-i18n-title="titlebar.settingsTitle">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
 
-        <button id="btn-open-tab" class="icon-btn" title="在新浏览器标签全屏打开">
+        <button id="btn-open-tab" class="icon-btn" title="在新浏览器标签全屏打开" data-i18n-title="titlebar.openTabTitle">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
         </button>
 
-        <div id="win-controls" class="win-controls" aria-label="窗口控制">
-          <button id="btn-win-min" class="win-btn" type="button" title="最小化">
+        <div id="win-controls" class="win-controls" aria-label="窗口控制" data-i18n-aria="win.controls">
+          <button id="btn-win-min" class="win-btn" type="button" title="最小化" data-i18n-title="win.min">
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><line x1="1" y1="5" x2="9" y2="5"/></svg>
           </button>
-          <button id="btn-win-max" class="win-btn" type="button" title="最大化 / 还原">
+          <button id="btn-win-max" class="win-btn" type="button" title="最大化 / 还原" data-i18n-title="win.maxOrRestore">
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="1.5" width="7" height="7" rx="0.8"/></svg>
           </button>
-          <button id="btn-win-close" class="win-btn win-btn-close" type="button" title="关闭">
+          <button id="btn-win-close" class="win-btn win-btn-close" type="button" title="关闭" data-i18n-title="win.close">
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><line x1="1.5" y1="1.5" x2="8.5" y2="8.5"/><line x1="8.5" y1="1.5" x2="1.5" y2="8.5"/></svg>
           </button>
         </div>
@@ -106,15 +106,15 @@
       <aside id="sidebar" class="sidebar">
         <div class="sidebar-brand">
           <div class="sb-logo">
-            <img class="sb-icon-img" src="./logo.png?v=1.0.18" alt="Ryo SSH" />
+            <img class="sb-icon-img" src="./logo.png?v=1.0.19" alt="Ryo SSH" />
             <div>
-              <div class="sb-title">Ryo SSH <span id="app-version" class="sb-version">v1.0.18</span></div>
+              <div class="sb-title">Ryo SSH <span id="app-version" class="sb-version">v1.0.19</span><button id="btn-update-badge" class="sb-update-badge hidden" type="button"></button></div>
               <div class="sb-user" id="user-badge">ryo.hvncloud.com</div>
             </div>
           </div>
           <div class="sb-segmented">
-            <button class="side-tab active" data-sidetab="hosts">主机</button>
-            <button class="side-tab" data-sidetab="creds">凭据库</button>
+            <button class="side-tab active" data-sidetab="hosts" data-i18n="sidebar.hosts">主机</button>
+            <button class="side-tab" data-sidetab="creds" data-i18n="sidebar.creds">凭据库</button>
           </div>
         </div>
 
@@ -123,12 +123,12 @@
           <div class="side-toolbar">
             <div class="search-wrap">
               <svg class="search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input id="host-search" type="search" placeholder="搜索主机、IP 或分组..." />
+              <input id="host-search" type="search" placeholder="搜索主机、IP 或分组..." data-i18n-placeholder="sidebar.searchPlaceholder" />
             </div>
             <div class="side-btn-row">
-              <button id="btn-new-host" class="btn-primary flex1">+ 新建主机</button>
-              <button id="btn-import-ssh" class="btn-ghost" title="导入 ~/.ssh/config">导入</button>
-              <button id="btn-export-ssh" class="btn-ghost" title="导出为 OpenSSH Config">导出</button>
+              <button id="btn-new-host" class="btn-primary flex1" data-i18n="sidebar.newHost">+ 新建主机</button>
+              <button id="btn-import-ssh" class="btn-ghost" title="导入 ~/.ssh/config" data-i18n="sidebar.import" data-i18n-title="sidebar.importTitle">导入</button>
+              <button id="btn-export-ssh" class="btn-ghost" title="导出为 OpenSSH Config" data-i18n="sidebar.export" data-i18n-title="sidebar.exportTitle">导出</button>
             </div>
           </div>
           <div id="host-list" class="scroll-list"></div>
@@ -137,42 +137,59 @@
         <!-- Credentials Panel -->
         <div id="panel-creds" class="side-panel">
           <div class="side-toolbar">
-            <button id="btn-new-cred" class="btn-primary full">+ 新建凭据</button>
+            <button id="btn-new-cred" class="btn-primary full" data-i18n="sidebar.newCred">+ 新建凭据</button>
           </div>
-          <div class="hint-card">保存独立的密码或私钥凭据，供多个主机引用。</div>
+          <div class="hint-card" data-i18n="sidebar.credHint">保存独立的密码或私钥凭据，供多个主机引用。</div>
           <div id="cred-list" class="scroll-list"></div>
         </div>
       </aside>
 
       <!-- Center Workspace -->
       <main class="workspace">
-        <!-- Live System Monitor Bar -->
+        <!-- Live System Monitor Bar (shows metrics only when present & valid) -->
         <div id="monitor-bar" class="monitor-bar hidden">
           <div class="m-chip host-chip">
             <span class="pulse-dot"></span>
             <span id="m-host">-</span>
           </div>
-          <div class="m-chip">
-            <span class="m-lbl">CPU</span>
+          <div id="m-cpu-chip" class="m-chip">
+            <span class="m-lbl" data-i18n="monitor.cpu">CPU</span>
             <div class="m-bar"><div id="m-cpu-bar" class="m-fill" style="width:0%"></div></div>
             <span id="m-cpu" class="m-val">-</span>
           </div>
-          <div class="m-chip">
-            <span class="m-lbl">MEM</span>
+          <div id="m-mem-chip" class="m-chip">
+            <span class="m-lbl" data-i18n="monitor.mem">MEM</span>
             <div class="m-bar"><div id="m-mem-bar" class="m-fill mem" style="width:0%"></div></div>
             <span id="m-mem" class="m-val">-</span>
           </div>
-          <div class="m-chip">
-            <span class="m-lbl">DISK</span>
+          <div id="m-swap-chip" class="m-chip hidden">
+            <span class="m-lbl" data-i18n="monitor.swap">SWAP</span>
+            <span id="m-swap" class="m-val">-</span>
+          </div>
+          <div id="m-gpu-chip" class="m-chip hidden">
+            <span class="m-lbl" data-i18n="monitor.gpu">GPU</span>
+            <div class="m-bar" id="m-gpu-bar-wrap"><div id="m-gpu-bar" class="m-fill gpu" style="width:0%"></div></div>
+            <span id="m-gpu" class="m-val">-</span>
+          </div>
+          <div id="m-temp-chip" class="m-chip hidden">
+            <span class="m-lbl" data-i18n="monitor.temp">TEMP</span>
+            <span id="m-temp" class="m-val">-</span>
+          </div>
+          <div id="m-disk-chip" class="m-chip">
+            <span class="m-lbl" data-i18n="monitor.disk">DISK</span>
             <span id="m-disk" class="m-val">-</span>
           </div>
-          <div class="m-chip">
-            <span class="m-lbl">NET</span>
+          <div id="m-net-chip" class="m-chip">
+            <span class="m-lbl" data-i18n="monitor.net">NET</span>
             <span id="m-net" class="m-val">-</span>
           </div>
-          <div class="m-chip">
-            <span class="m-lbl">LOAD</span>
+          <div id="m-load-chip" class="m-chip">
+            <span class="m-lbl" data-i18n="monitor.load">LOAD</span>
             <span id="m-load" class="m-val">-</span>
+          </div>
+          <div id="m-up-chip" class="m-chip hidden">
+            <span class="m-lbl" data-i18n="monitor.up">UP</span>
+            <span id="m-up" class="m-val">-</span>
           </div>
           <div class="m-chip m-lat-chip">
             <span id="m-lat" class="m-val">-</span>
@@ -182,33 +199,33 @@
         <!-- Terminal Search Floating Bar -->
         <div id="term-search-bar" class="term-search-bar hidden">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="term-search-input" type="text" placeholder="搜索终端输出..." />
-          <button id="btn-find-prev" class="btn-ghost xs">上一个</button>
-          <button id="btn-find-next" class="btn-ghost xs">下一个</button>
+          <input id="term-search-input" type="text" placeholder="搜索终端输出..." data-i18n-placeholder="search.placeholder" />
+          <button id="btn-find-prev" class="btn-ghost xs" data-i18n="search.prev">上一个</button>
+          <button id="btn-find-next" class="btn-ghost xs" data-i18n="search.next">下一个</button>
           <button id="btn-find-close" class="icon-btn xs">✕</button>
         </div>
 
-        <!-- Vault Home View (Termius-inspired Vault Dashboard) -->
+        <!-- Vault Home View -->
         <div id="welcome-view" class="welcome-view">
           <div class="home-inner">
             <div class="home-hero">
               <div>
-                <h1 class="home-title">Hosts</h1>
+                <h1 class="home-title" data-i18n="home.title">主机</h1>
               </div>
               <div class="home-hero-actions">
-                <button id="btn-welcome-add" class="btn-primary">+ 新建主机</button>
-                <button id="btn-welcome-quick" class="btn-ghost">快速连接</button>
+                <button id="btn-welcome-add" class="btn-primary" data-i18n="home.newHost">+ 新建主机</button>
+                <button id="btn-welcome-quick" class="btn-ghost" data-i18n="home.quickConnect">快速连接</button>
               </div>
             </div>
 
             <form id="form-instant-bar" class="instant-connect-bar">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
               <input id="instant-target-input" type="text" placeholder="user@host[:port]" />
-              <button type="submit" class="btn-accent-pill">连接</button>
+              <button type="submit" class="btn-accent-pill" data-i18n="home.connect">连接</button>
             </form>
 
             <div class="section-head">
-              <span>主机列表</span>
+              <span data-i18n="home.hostList">主机列表</span>
               <span id="host-count-badge" class="count-pill">0</span>
             </div>
             <div id="welcome-cards" class="welcome-cards"></div>
@@ -240,8 +257,8 @@
       <aside id="right-drawer" class="right-drawer hidden">
         <div class="drawer-header">
           <div class="drawer-tabs">
-            <button id="dtab-sftp" class="drawer-tab active">SFTP 文件</button>
-            <button id="dtab-snippets" class="drawer-tab">快捷命令</button>
+            <button id="dtab-sftp" class="drawer-tab active" data-i18n="drawer.sftp">SFTP 文件</button>
+            <button id="dtab-snippets" class="drawer-tab" data-i18n="drawer.snippets">快捷命令</button>
           </div>
           <button id="btn-close-drawer" class="icon-btn">✕</button>
         </div>
@@ -249,28 +266,28 @@
         <!-- SFTP Panel -->
         <div id="drawer-sftp" class="drawer-body active">
           <div class="sftp-toolbar">
-            <button id="sftp-up" class="btn-ghost xs" title="上级目录">↑</button>
-            <button id="sftp-home" class="btn-ghost xs" title="主目录">~</button>
+            <button id="sftp-up" class="btn-ghost xs" title="上级目录" data-i18n-title="sftp.upTitle">↑</button>
+            <button id="sftp-home" class="btn-ghost xs" title="主目录" data-i18n-title="sftp.homeTitle">~</button>
             <input id="sftp-path" type="text" class="flex1 mono-input" value="~" />
-            <button id="sftp-go" class="btn-ghost xs">转到</button>
+            <button id="sftp-go" class="btn-ghost xs" data-i18n="sftp.go">转到</button>
           </div>
           <div class="sftp-actions">
-            <button id="sftp-mkdir" class="btn-ghost xs">+ 新建目录</button>
+            <button id="sftp-mkdir" class="btn-ghost xs" data-i18n="sftp.mkdir">+ 新建目录</button>
             <label class="btn-ghost xs upload-label">
-              ↑ 上传文件
+              <span data-i18n="sftp.upload">↑ 上传文件</span>
               <input id="sftp-file-input" type="file" multiple hidden />
             </label>
-            <button id="sftp-refresh" class="btn-ghost xs">刷新</button>
+            <button id="sftp-refresh" class="btn-ghost xs" data-i18n="sftp.refresh">刷新</button>
           </div>
           <div id="sftp-dropzone" class="sftp-list">
-            <div class="empty-hint">未连接会话</div>
+            <div class="empty-hint" data-i18n="sftp.noSession">未连接会话</div>
           </div>
         </div>
 
         <!-- Snippets Panel -->
         <div id="drawer-snippets" class="drawer-body">
           <div class="sftp-actions">
-            <button id="btn-new-snippet" class="btn-primary full">+ 新建快捷命令</button>
+            <button id="btn-new-snippet" class="btn-primary full" data-i18n="snippets.new">+ 新建快捷命令</button>
           </div>
           <div id="snippet-list" class="scroll-list"></div>
         </div>
@@ -284,88 +301,88 @@
   <!-- Host Modal -->
   <div id="modal-host" class="modal hidden">
     <div class="modal-head">
-      <h3 id="modal-host-title">新建主机</h3>
+      <h3 id="modal-host-title" data-i18n="modal.host.newTitle">新建主机</h3>
       <button class="icon-btn modal-close">✕</button>
     </div>
     <form id="form-host" class="modal-body">
       <input type="hidden" name="id" />
       <div class="form-grid">
-        <label>名称
-          <input name="name" type="text" placeholder="主机名称" />
+        <label><span data-i18n="modal.host.name">名称</span>
+          <input name="name" type="text" placeholder="主机名称" data-i18n-placeholder="modal.host.namePlaceholder" />
         </label>
-        <label>分组
-          <input name="group" type="text" placeholder="默认分组" value="默认分组" />
+        <label><span data-i18n="modal.host.group">分组</span>
+          <input name="group" type="text" placeholder="默认分组" data-i18n-placeholder="host.defaultGroup" value="默认分组" />
         </label>
-        <label>主机地址 (IP / 域名) *
+        <label><span data-i18n="modal.host.addr">主机地址 (IP / 域名) *</span>
           <input name="host" type="text" required placeholder="192.168.1.10" />
         </label>
-        <label>端口
+        <label><span data-i18n="modal.host.port">端口</span>
           <input name="port" type="number" min="1" max="65535" value="22" />
         </label>
-        <label>用户名 *
+        <label><span data-i18n="modal.host.user">用户名 *</span>
           <input name="username" type="text" required placeholder="root" value="root" />
         </label>
-        <label>凭据来源
+        <label><span data-i18n="modal.host.credSource">凭据来源</span>
           <select name="credSource" id="host-cred-source">
-            <option value="inline">主机独立凭据</option>
-            <option value="vault">引用凭据库对象</option>
+            <option value="inline" data-i18n="modal.host.credInline">主机独立凭据</option>
+            <option value="vault" data-i18n="modal.host.credVault">引用凭据库对象</option>
           </select>
         </label>
       </div>
 
       <div id="host-vault-cred-wrap" class="hidden">
-        <label>选择凭据库对象
+        <label><span data-i18n="modal.host.selectVaultCred">选择凭据库对象</span>
           <select name="credentialId" id="host-credential-id"></select>
         </label>
       </div>
 
       <div id="host-inline-cred-wrap">
-        <label>认证方式
+        <label><span data-i18n="modal.host.authType">认证方式</span>
           <select name="authType" id="host-auth-type">
-            <option value="password">账号密码</option>
-            <option value="key">SSH 私钥</option>
-            <option value="interactive">每次手输（不保存密码）</option>
+            <option value="password" data-i18n="modal.host.authTypePass">账号密码</option>
+            <option value="key" data-i18n="modal.host.authTypeKey">SSH 私钥</option>
+            <option value="interactive" data-i18n="modal.host.authTypeInteractive">每次手输（不保存密码）</option>
           </select>
         </label>
         <div id="host-pass-wrap">
-          <label>登录密码 <span id="host-secret-hint" class="muted"></span>
-            <input name="password" type="password" autocomplete="new-password" placeholder="留空则保持原有密码不变" />
+          <label><span data-i18n="modal.host.password">登录密码</span> <span id="host-secret-hint" class="muted"></span>
+            <input name="password" type="password" autocomplete="new-password" placeholder="留空则保持原有密码不变" data-i18n-placeholder="modal.host.passwordPlaceholder" />
           </label>
         </div>
         <div id="host-key-wrap" class="hidden">
-          <label>SSH 私钥内容 (PEM / OpenSSH)
+          <label><span data-i18n="modal.host.privateKey">SSH 私钥内容 (PEM / OpenSSH)</span>
             <textarea name="privateKey" rows="4" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
           </label>
-          <label>私钥口令 (Passphrase，如无留空)
+          <label><span data-i18n="modal.host.passphrase">私钥口令 (Passphrase，如无留空)</span>
             <input name="passphrase" type="password" autocomplete="new-password" />
           </label>
         </div>
       </div>
 
       <div class="form-grid">
-        <label>前置跳板机 (可选)
+        <label><span data-i18n="modal.host.jumpHost">前置跳板机 (可选)</span>
           <select name="jumpHostId" id="host-jump-id">
-            <option value="">直连（无跳板机）</option>
+            <option value="" data-i18n="modal.host.jumpNone">直连（无跳板机）</option>
           </select>
         </label>
-        <label>登录后自动执行命令 (可选)
-          <input name="startupCmd" type="text" placeholder="例如：cd /var/log" />
+        <label><span data-i18n="modal.host.startupCmd">登录后自动执行命令 (可选)</span>
+          <input name="startupCmd" type="text" placeholder="例如：cd /var/log" data-i18n-placeholder="modal.host.startupPlaceholder" />
         </label>
       </div>
       <div>
-        <div class="field-label">主机图标</div>
+        <div class="field-label" data-i18n="modal.host.icon">主机图标</div>
         <input type="hidden" name="icon" value="" />
         <div id="host-icon-picker" class="icon-picker-grid"></div>
       </div>
       <label class="checkbox-row">
-        <input type="checkbox" name="favorite" /> 置顶
+        <input type="checkbox" name="favorite" /> <span data-i18n="modal.host.favorite">置顶</span>
       </label>
-      <label>备注
-        <input name="notes" type="text" placeholder="备注" />
+      <label><span data-i18n="modal.host.notes">备注</span>
+        <input name="notes" type="text" placeholder="备注" data-i18n-placeholder="modal.host.notes" />
       </label>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost modal-close">取消</button>
-        <button type="submit" class="btn-primary">保存主机</button>
+        <button type="button" class="btn-ghost modal-close" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn-primary" data-i18n="modal.host.saveBtn">保存主机</button>
       </div>
     </form>
   </div>
@@ -373,44 +390,44 @@
   <!-- Credential Modal -->
   <div id="modal-cred" class="modal hidden">
     <div class="modal-head">
-      <h3 id="modal-cred-title">新建可复用凭据</h3>
+      <h3 id="modal-cred-title" data-i18n="modal.cred.newTitle">新建可复用凭据</h3>
       <button class="icon-btn modal-close">✕</button>
     </div>
     <form id="form-cred" class="modal-body">
       <input type="hidden" name="id" />
-      <label>凭据名称 *
-        <input name="name" type="text" required placeholder="凭据名称" />
+      <label><span data-i18n="modal.cred.name">凭据名称 *</span>
+        <input name="name" type="text" required placeholder="凭据名称" data-i18n-placeholder="modal.cred.namePlaceholder" />
       </label>
       <div class="form-grid">
-        <label>默认用户名
+        <label><span data-i18n="modal.cred.user">默认用户名</span>
           <input name="username" type="text" placeholder="root" value="root" />
         </label>
-        <label>认证类型
+        <label><span data-i18n="modal.cred.authType">认证类型</span>
           <select name="authType" id="cred-auth-type">
-            <option value="password">密码</option>
-            <option value="key">SSH 私钥</option>
+            <option value="password" data-i18n="modal.cred.typePass">密码</option>
+            <option value="key" data-i18n="modal.cred.typeKey">SSH 私钥</option>
           </select>
         </label>
       </div>
       <div id="cred-pass-wrap">
-        <label>密码 <span id="cred-secret-hint" class="muted"></span>
-          <input name="password" type="password" autocomplete="new-password" placeholder="输入密码（编辑时留空保留原值）" />
+        <label><span data-i18n="modal.cred.password">密码</span> <span id="cred-secret-hint" class="muted"></span>
+          <input name="password" type="password" autocomplete="new-password" placeholder="输入密码（编辑时留空保留原值）" data-i18n-placeholder="modal.cred.passwordPlaceholder" />
         </label>
       </div>
       <div id="cred-key-wrap" class="hidden">
-        <label>私钥内容
+        <label><span data-i18n="modal.cred.privateKey">私钥内容</span>
           <textarea name="privateKey" rows="5" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
         </label>
-        <label>私钥口令 (Passphrase)
+        <label><span data-i18n="modal.cred.passphrase">私钥口令 (Passphrase)</span>
           <input name="passphrase" type="password" autocomplete="new-password" />
         </label>
       </div>
-      <label>备注
+      <label><span data-i18n="modal.cred.notes">备注</span>
         <input name="notes" type="text" />
       </label>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost modal-close">取消</button>
-        <button type="submit" class="btn-primary">保存凭据</button>
+        <button type="button" class="btn-ghost modal-close" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn-primary" data-i18n="modal.cred.saveBtn">保存凭据</button>
       </div>
     </form>
   </div>
@@ -418,33 +435,33 @@
   <!-- Quick Connect Modal -->
   <div id="modal-quick" class="modal hidden">
     <div class="modal-head">
-      <h3>快速连接</h3>
+      <h3 data-i18n="modal.quick.title">快速连接</h3>
       <button class="icon-btn modal-close">✕</button>
     </div>
     <form id="form-quick" class="modal-body">
       <div class="form-grid">
-        <label>主机地址 *
+        <label><span data-i18n="modal.quick.host">主机地址 *</span>
           <input name="host" type="text" required placeholder="192.168.1.10" />
         </label>
-        <label>端口
+        <label><span data-i18n="modal.quick.port">端口</span>
           <input name="port" type="number" value="22" min="1" max="65535" />
         </label>
-        <label>用户名 *
+        <label><span data-i18n="modal.quick.user">用户名 *</span>
           <input name="username" type="text" required value="root" />
         </label>
-        <label>密码
-          <input name="password" type="password" autocomplete="new-password" placeholder="或下方粘贴私钥" />
+        <label><span data-i18n="modal.quick.password">密码</span>
+          <input name="password" type="password" autocomplete="new-password" placeholder="或下方粘贴私钥" data-i18n-placeholder="modal.quick.passwordPlaceholder" />
         </label>
       </div>
-      <label>或私钥内容 (可选)
+      <label><span data-i18n="modal.quick.privateKey">或私钥内容 (可选)</span>
         <textarea name="privateKey" rows="3" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
       </label>
       <label class="checkbox-row">
-        <input type="checkbox" name="saveHost" checked /> 连接后自动保存到主机列表
+        <input type="checkbox" name="saveHost" checked /> <span data-i18n="modal.quick.saveHost">连接后自动保存到主机列表</span>
       </label>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost modal-close">取消</button>
-        <button type="submit" class="btn-primary">立即连接</button>
+        <button type="button" class="btn-ghost modal-close" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn-primary" data-i18n="modal.quick.connectBtn">立即连接</button>
       </div>
     </form>
   </div>
@@ -452,28 +469,28 @@
   <!-- Snippet Modal -->
   <div id="modal-snippet" class="modal hidden">
     <div class="modal-head">
-      <h3>快捷命令片段</h3>
+      <h3 data-i18n="modal.snippet.title">快捷命令片段</h3>
       <button class="icon-btn modal-close">✕</button>
     </div>
     <form id="form-snippet" class="modal-body">
       <input type="hidden" name="id" />
       <div class="form-grid">
-        <label>名称 *
-          <input name="name" type="text" required placeholder="查看 Nginx 错误日志" />
+        <label><span data-i18n="modal.snippet.name">名称 *</span>
+          <input name="name" type="text" required placeholder="查看 Nginx 错误日志" data-i18n-placeholder="modal.snippet.namePlaceholder" />
         </label>
-        <label>分类
+        <label><span data-i18n="modal.snippet.category">分类</span>
           <input name="category" type="text" value="自定义" />
         </label>
       </div>
-      <label>命令内容 * <span class="muted">(支持 {{参数名}} 占位符)</span>
+      <label><span data-i18n="modal.snippet.command">命令内容 *</span> <span class="muted" data-i18n="modal.snippet.commandHint">(支持 {{参数名}} 占位符)</span>
         <textarea name="command" rows="3" required placeholder="tail -n 100 -f /var/log/nginx/error.log"></textarea>
       </label>
       <label class="checkbox-row">
-        <input type="checkbox" name="autoExecute" checked /> 点击后自动回车执行
+        <input type="checkbox" name="autoExecute" checked /> <span data-i18n="modal.snippet.autoExec">点击后自动回车执行</span>
       </label>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost modal-close">取消</button>
-        <button type="submit" class="btn-primary">保存</button>
+        <button type="button" class="btn-ghost modal-close" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn-primary" data-i18n="common.save">保存</button>
       </div>
     </form>
   </div>
@@ -481,14 +498,14 @@
   <!-- SFTP Text Editor Modal -->
   <div id="modal-editor" class="modal modal-lg hidden">
     <div class="modal-head">
-      <h3 id="editor-filename">编辑文件</h3>
+      <h3 id="editor-filename" data-i18n="modal.editor.title">编辑文件</h3>
       <button class="icon-btn modal-close">✕</button>
     </div>
     <div class="modal-body">
       <textarea id="editor-textarea" class="code-editor" rows="20" spellcheck="false"></textarea>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost modal-close">关闭</button>
-        <button id="btn-save-file" type="button" class="btn-primary">保存到远端</button>
+        <button type="button" class="btn-ghost modal-close" data-i18n="common.close">关闭</button>
+        <button id="btn-save-file" type="button" class="btn-primary" data-i18n="modal.editor.saveBtn">保存到远端</button>
       </div>
     </div>
   </div>
@@ -496,16 +513,16 @@
   <!-- Import SSH Config Modal -->
   <div id="modal-import" class="modal hidden">
     <div class="modal-head">
-      <h3>导入 OpenSSH Config</h3>
+      <h3 data-i18n="modal.import.title">导入 OpenSSH Config</h3>
       <button class="icon-btn modal-close">✕</button>
     </div>
     <form id="form-import" class="modal-body">
-      <label>粘贴 ~/.ssh/config 内容
+      <label><span data-i18n="modal.import.label">粘贴 ~/.ssh/config 内容</span>
         <textarea name="config" rows="10" required placeholder="Host prod&#10;  HostName 10.0.0.12&#10;  User ubuntu&#10;  Port 2222"></textarea>
       </label>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost modal-close">取消</button>
-        <button type="submit" class="btn-primary">解析并导入</button>
+        <button type="button" class="btn-ghost modal-close" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn-primary" data-i18n="modal.import.submit">解析并导入</button>
       </div>
     </form>
   </div>
@@ -513,16 +530,16 @@
   <!-- Export SSH Config Modal -->
   <div id="modal-export" class="modal hidden">
     <div class="modal-head">
-      <h3>导出 OpenSSH Config</h3>
+      <h3 data-i18n="modal.export.title">导出 OpenSSH Config</h3>
       <button class="icon-btn modal-close">✕</button>
     </div>
     <div class="modal-body">
       <div id="export-ssh-meta" class="export-meta"></div>
       <textarea id="export-ssh-text" class="code-textarea" rows="12" readonly></textarea>
       <div class="modal-foot">
-        <button type="button" class="btn-ghost modal-close">关闭</button>
-        <button id="btn-copy-export-ssh" type="button" class="btn-ghost">复制内容</button>
-        <button id="btn-dl-export-ssh" type="button" class="btn-primary">下载 config</button>
+        <button type="button" class="btn-ghost modal-close" data-i18n="common.close">关闭</button>
+        <button id="btn-copy-export-ssh" type="button" class="btn-ghost" data-i18n="modal.export.copy">复制内容</button>
+        <button id="btn-dl-export-ssh" type="button" class="btn-primary" data-i18n="modal.export.download">下载 config</button>
       </div>
     </div>
   </div>
@@ -530,27 +547,34 @@
   <!-- Settings Modal -->
   <div id="modal-settings" class="modal hidden">
     <div class="modal-head">
-      <h3>设置</h3>
+      <h3 data-i18n="modal.settings.title">设置</h3>
       <button class="icon-btn modal-close">✕</button>
     </div>
     <form id="form-settings" class="modal-body">
       <div class="form-grid">
-        <label>界面主题
-          <select name="theme">
-            <option value="dark">深色</option>
-            <option value="light">浅色</option>
+        <label><span data-i18n="modal.settings.language">界面语言 / Language</span>
+          <select id="set-language" name="language">
+            <option value="auto" data-i18n="modal.settings.langAuto">跟随系统 (Auto)</option>
+            <option value="zh" data-i18n="modal.settings.langZh">简体中文</option>
+            <option value="en" data-i18n="modal.settings.langEn">English</option>
           </select>
         </label>
-        <label>终端配色
+        <label><span data-i18n="modal.settings.theme">界面主题</span>
+          <select name="theme">
+            <option value="dark" data-i18n="modal.settings.themeDark">深色</option>
+            <option value="light" data-i18n="modal.settings.themeLight">浅色</option>
+          </select>
+        </label>
+        <label><span data-i18n="modal.settings.termTheme">终端配色</span>
           <select name="terminalTheme">
-            <optgroup label="深色">
+            <optgroup label="深色" data-i18n-label="modal.settings.termDarkGroup">
               <option value="tokyo-night">Tokyo Night</option>
               <option value="obsidian">Obsidian</option>
               <option value="catppuccin">Catppuccin Mocha</option>
               <option value="dracula">Dracula</option>
               <option value="nord">Nord</option>
             </optgroup>
-            <optgroup label="浅色">
+            <optgroup label="浅色" data-i18n-label="modal.settings.termLightGroup">
               <option value="github-light">GitHub Light</option>
               <option value="catppuccin-latte">Catppuccin Latte</option>
               <option value="solarized-light">Solarized Light</option>
@@ -558,31 +582,31 @@
             </optgroup>
           </select>
         </label>
-        <label>终端字号 (px)
+        <label><span data-i18n="modal.settings.fontSize">终端字号 (px)</span>
           <input name="fontSize" type="number" min="10" max="28" value="14" />
         </label>
-        <label>系统监控间隔 (秒，0关闭)
+        <label><span data-i18n="modal.settings.monitorInterval">系统监控间隔 (秒，0关闭)</span>
           <input name="monitorIntervalSec" type="number" min="0" max="60" value="3" />
         </label>
-        <label>回滚缓冲行数
+        <label><span data-i18n="modal.settings.scrollback">回滚缓冲行数</span>
           <input name="scrollback" type="number" min="500" max="50000" value="5000" />
         </label>
       </div>
       <label class="checkbox-row">
-        <input type="checkbox" name="strictHostKeyVerify" /> 严格校验首次主机指纹（关闭则首次连接自动信任 TOFU）
+        <input type="checkbox" name="strictHostKeyVerify" /> <span data-i18n="modal.settings.strictHostKey">严格校验首次主机指纹（关闭则首次连接自动信任 TOFU）</span>
       </label>
 
       <div class="desktop-only">
         <div class="divider"></div>
         <div class="form-grid">
-          <label>Web 访问监听
+          <label><span data-i18n="modal.settings.webListenMode">Web 访问监听</span>
             <select id="set-web-listen-mode" name="webListenMode">
-              <option value="local">仅本机 (127.0.0.1)</option>
-              <option value="lan">局域网 (0.0.0.0，建议启用主密码)</option>
-              <option value="off">关闭（仅桌面窗口）</option>
+              <option value="local" data-i18n="modal.settings.webLocal">仅本机 (127.0.0.1)</option>
+              <option value="lan" data-i18n="modal.settings.webLan">局域网 (0.0.0.0，建议启用主密码)</option>
+              <option value="off" data-i18n="modal.settings.webOff">关闭（仅桌面窗口）</option>
             </select>
           </label>
-          <label>Web 监听端口
+          <label><span data-i18n="modal.settings.webListenPort">Web 监听端口</span>
             <input id="set-web-listen-port" name="webListenPort" type="number" min="1" max="65535" value="8822" />
           </label>
         </div>
@@ -592,18 +616,29 @@
       <div class="divider"></div>
       <div class="vault-lock-box">
         <div>
-          <strong>主密码保护</strong>
+          <strong data-i18n="modal.settings.vaultLockTitle">主密码保护</strong>
           <div class="muted" id="vault-lock-desc">未启用主密码时，凭据使用本地主密钥（AES-256-GCM）加密存储。</div>
         </div>
         <div class="vault-lock-actions">
-          <input id="vault-pass-input" type="password" placeholder="主密码（至少 4 位）" />
-          <button id="btn-toggle-vault-lock" type="button" class="btn-ghost xs">启用主密码</button>
+          <input id="vault-pass-input" type="password" placeholder="主密码（至少 4 位）" data-i18n-placeholder="modal.settings.vaultPassPlaceholder" />
+          <button id="btn-toggle-vault-lock" type="button" class="btn-ghost xs" data-i18n="modal.settings.vaultEnable">启用主密码</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="vault-lock-box">
+        <div>
+          <strong id="settings-version-title">Ryo SSH</strong>
+          <div class="muted" id="settings-update-status"></div>
+        </div>
+        <div class="vault-lock-actions">
+          <button id="btn-check-update" type="button" class="btn-ghost xs" data-i18n="update.btnCheck">检查更新</button>
         </div>
       </div>
 
       <div class="modal-foot">
-        <button type="button" class="btn-ghost modal-close">取消</button>
-        <button type="submit" class="btn-primary">保存设置</button>
+        <button type="button" class="btn-ghost modal-close" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn-primary" data-i18n="modal.settings.saveBtn">保存设置</button>
       </div>
     </form>
   </div>
@@ -614,10 +649,10 @@
       <div class="unlock-icon">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
       </div>
-      <h2>凭据已锁定</h2>
-      <p class="muted">输入主密码以解锁</p>
-      <input id="unlock-pass-input" type="password" required placeholder="输入主密码..." />
-      <button type="submit" class="btn-primary full">解锁进入</button>
+      <h2 data-i18n="unlock.title">凭据已锁定</h2>
+      <p class="muted" data-i18n="unlock.desc">输入主密码以解锁</p>
+      <input id="unlock-pass-input" type="password" required placeholder="输入主密码..." data-i18n-placeholder="unlock.placeholder" />
+      <button type="submit" class="btn-primary full" data-i18n="unlock.submit">解锁进入</button>
     </form>
   </div>
 
@@ -627,6 +662,7 @@
   <script src="./vendor/addon-fit.js"></script>
   <script src="./vendor/addon-search.js"></script>
   <script src="./vendor/addon-web-links.js"></script>
-  <script src="./app.js?v=1.0.18"></script>
+  <script src="./i18n.js?v=1.0.19"></script>
+  <script src="./app.js?v=1.0.19"></script>
 </body>
 </html>

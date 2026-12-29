@@ -24,7 +24,7 @@ import (
 	"ryo-ssh/internal/store"
 )
 
-var appVersion = "1.0.18"
+var appVersion = "1.0.19"
 
 func main() {
 	var (

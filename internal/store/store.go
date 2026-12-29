@@ -385,6 +385,9 @@ func (s *Store) UpdateSettings(userID string, in UserSettings) (UserSettings, er
 	if in.WebListenPort >= 1 && in.WebListenPort <= 65535 {
 		v.Settings.WebListenPort = in.WebListenPort
 	}
+	if in.Language == "auto" || in.Language == "zh" || in.Language == "en" {
+		v.Settings.Language = in.Language
+	}
 	if err := s.saveLocked(userID, v); err != nil {
 		return UserSettings{}, err
 	}

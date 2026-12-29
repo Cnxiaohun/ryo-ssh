@@ -6,7 +6,7 @@ APP_SRC="$ROOT_DIR/packaging/fpk/ryo-ssh"
 DIST_DIR="$ROOT_DIR/dist"
 GO_BIN="${GO_BIN:-/tmp/go-sdk/go/bin/go}"
 SRC_ICON="$ROOT_DIR/packaging/source_icon.png"
-VER="${VERSION:-1.0.18}"
+VER="${VERSION:-1.0.19}"
 
 mkdir -p "$APP_SRC/app/bin" "$APP_SRC/app/ui/images" "$DIST_DIR"
 

@@ -18,25 +18,39 @@ type netSample struct {
 	txBytes uint64
 }
 
+// GPUMetrics holds optional GPU utilization/memory/thermal stats when a GPU is present.
+type GPUMetrics struct {
+	Name       string   `json:"name,omitempty"`
+	UtilPct    *float64 `json:"utilPercent,omitempty"`
+	MemUsedMB  uint64   `json:"memUsedMB,omitempty"`
+	MemTotalMB uint64   `json:"memTotalMB,omitempty"`
+	TempC      *float64 `json:"tempC,omitempty"`
+}
+
 // SystemMetrics holds agentless remote server metrics collected over SSH.
 type SystemMetrics struct {
-	Hostname   string  `json:"hostname"`
-	OS         string  `json:"os"`
-	CPUCores   int     `json:"cpuCores"`
-	CPUPercent float64 `json:"cpuPercent"`
-	LoadAvg    string  `json:"loadAvg"`
-	MemTotalKB uint64  `json:"memTotalKB"`
-	MemUsedKB  uint64  `json:"memUsedKB"`
-	MemPercent float64 `json:"memPercent"`
-	SwapTotal  uint64  `json:"swapTotalKB"`
-	SwapUsed   uint64  `json:"swapUsedKB"`
-	DiskTotal  string  `json:"diskTotal"`
-	DiskUsed   string  `json:"diskUsed"`
-	DiskPct    string  `json:"diskPct"`
-	NetRxBps   uint64  `json:"netRxBps"`
-	NetTxBps   uint64  `json:"netTxBps"`
-	UptimeSec  uint64  `json:"uptimeSec"`
-	LatencyMs  int64   `json:"latencyMs"`
+	Hostname   string      `json:"hostname"`
+	OS         string      `json:"os"`
+	CPUCores   int         `json:"cpuCores"`
+	HasCPU     bool        `json:"hasCpu"`
+	CPUPercent float64     `json:"cpuPercent"`
+	LoadAvg    string      `json:"loadAvg"`
+	MemTotalKB uint64      `json:"memTotalKB"`
+	MemUsedKB  uint64      `json:"memUsedKB"`
+	MemPercent float64     `json:"memPercent"`
+	SwapTotal  uint64      `json:"swapTotalKB"`
+	SwapUsed   uint64      `json:"swapUsedKB"`
+	DiskTotal  string      `json:"diskTotal"`
+	DiskUsed   string      `json:"diskUsed"`
+	DiskPct    string      `json:"diskPct"`
+	NetRxBps   uint64      `json:"netRxBps"`
+	NetTxBps   uint64      `json:"netTxBps"`
+	HasNet     bool        `json:"hasNet"`
+	UptimeSec  uint64      `json:"uptimeSec"`
+	TempC      *float64    `json:"tempC,omitempty"`
+	TempSource string      `json:"tempSource,omitempty"`
+	GPU        *GPUMetrics `json:"gpu,omitempty"`
+	LatencyMs  int64       `json:"latencyMs"`
 }
 
 const monitorProbeScript = `sh -c '
@@ -48,6 +62,32 @@ echo "===MEM==="; grep -E "^(MemTotal|MemAvailable|MemFree|Buffers|Cached|SwapTo
 echo "===DISK==="; df -h / 2>/dev/null | tail -n 1 || true
 echo "===NET==="; cat /proc/net/dev 2>/dev/null || true
 echo "===UPTIME==="; cat /proc/uptime 2>/dev/null || true
+echo "===THERMAL==="
+for z in /sys/class/thermal/thermal_zone*; do
+  [ -r "$z/temp" ] && printf "tz:%s:%s\n" "$(cat "$z/type" 2>/dev/null || echo zone)" "$(cat "$z/temp" 2>/dev/null)"
+done
+for h in /sys/class/hwmon/hwmon*; do
+  name=$(cat "$h/name" 2>/dev/null || echo hwmon)
+  for t in "$h"/temp*_input; do
+    [ -r "$t" ] || continue
+    lbl_file="${t%_input}_label"
+    lbl=$(cat "$lbl_file" 2>/dev/null || echo "$name")
+    printf "hw:%s:%s\n" "$lbl" "$(cat "$t" 2>/dev/null)"
+  done
+done
+echo "===GPU==="
+if command -v nvidia-smi >/dev/null 2>&1; then
+  nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -n 1 | sed "s/^/nv:/"
+else
+  for g in /sys/class/drm/card*/device; do
+    [ -r "$g/gpu_busy_percent" ] || continue
+    busy=$(cat "$g/gpu_busy_percent" 2>/dev/null || true)
+    vused=$(cat "$g/mem_info_vram_used" 2>/dev/null || echo 0)
+    vtot=$(cat "$g/mem_info_vram_total" 2>/dev/null || echo 0)
+    printf "drm:%s:%s:%s\n" "$busy" "$vused" "$vtot"
+    break
+  done
+fi
 '`
 
 // CollectMetrics runs a lightweight read-only probe over the existing SSH client.
@@ -114,9 +154,11 @@ func (s *Session) CollectMetrics() (*SystemMetrics, error) {
 		}
 	}
 	if curCPU != nil {
+		m.HasCPU = true
 		s.prevCPU = curCPU
 	}
 	if curNet != nil {
+		m.HasNet = true
 		s.prevNet = curNet
 	}
 	s.prevTime = now
@@ -138,6 +180,12 @@ func (s *Session) CollectMetrics() (*SystemMetrics, error) {
 			m.UptimeSec = uint64(f)
 		}
 	}
+
+	if tc, src := parseThermalInfo(sections["THERMAL"]); tc != nil {
+		m.TempC = tc
+		m.TempSource = src
+	}
+	m.GPU = parseGPUInfo(sections["GPU"])
 
 	return m, nil
 }
@@ -254,4 +302,106 @@ func parseDiskInfo(raw string, m *SystemMetrics) {
 		m.DiskUsed = fields[2]
 		m.DiskPct = fields[4]
 	}
+}
+
+func parseThermalInfo(raw string) (*float64, string) {
+	type reading struct {
+		tempC    float64
+		source   string
+		priority int
+	}
+	var best *reading
+	for _, line := range strings.Split(raw, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		parts := strings.SplitN(line, ":", 3)
+		if len(parts) != 3 {
+			continue
+		}
+		label := strings.TrimSpace(parts[1])
+		valStr := strings.TrimSpace(parts[2])
+		rawVal, err := strconv.ParseFloat(valStr, 64)
+		if err != nil || rawVal <= 0 {
+			continue
+		}
+		tempC := rawVal
+		if tempC > 200 {
+			tempC = rawVal / 1000.0
+		}
+		// Reject sentinel/garbage sensor readings
+		if tempC < 5 || tempC > 130 {
+			continue
+		}
+		lower := strings.ToLower(label)
+		prio := 1
+		if strings.Contains(lower, "package") || strings.Contains(lower, "tctl") ||
+			strings.Contains(lower, "x86_pkg_temp") || strings.Contains(lower, "coretemp") ||
+			strings.Contains(lower, "cpu") || strings.Contains(lower, "soc") {
+			prio = 3
+		} else if strings.Contains(lower, "k10temp") || strings.Contains(lower, "acpitz") || strings.Contains(lower, "composite") {
+			prio = 2
+		}
+		if best == nil || prio > best.priority || (prio == best.priority && tempC > best.tempC) {
+			best = &reading{tempC: tempC, source: label, priority: prio}
+		}
+	}
+	if best == nil {
+		return nil, ""
+	}
+	val := best.tempC
+	return &val, best.source
+}
+
+func parseGPUInfo(raw string) *GPUMetrics {
+	for _, line := range strings.Split(raw, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if strings.HasPrefix(line, "nv:") {
+			fields := strings.Split(strings.TrimPrefix(line, "nv:"), ",")
+			if len(fields) < 4 {
+				continue
+			}
+			g := &GPUMetrics{Name: strings.TrimSpace(fields[0])}
+			if u, err := strconv.ParseFloat(strings.TrimSpace(fields[1]), 64); err == nil && u >= 0 && u <= 100 {
+				g.UtilPct = &u
+			}
+			if used, err := strconv.ParseUint(strings.TrimSpace(fields[2]), 10, 64); err == nil {
+				g.MemUsedMB = used
+			}
+			if tot, err := strconv.ParseUint(strings.TrimSpace(fields[3]), 10, 64); err == nil {
+				g.MemTotalMB = tot
+			}
+			if len(fields) >= 5 {
+				if tc, err := strconv.ParseFloat(strings.TrimSpace(fields[4]), 64); err == nil && tc > 0 && tc <= 130 {
+					g.TempC = &tc
+				}
+			}
+			if g.UtilPct != nil || g.MemTotalMB > 0 || g.Name != "" {
+				return g
+			}
+		} else if strings.HasPrefix(line, "drm:") {
+			fields := strings.Split(strings.TrimPrefix(line, "drm:"), ":")
+			if len(fields) < 3 {
+				continue
+			}
+			g := &GPUMetrics{Name: "GPU"}
+			if u, err := strconv.ParseFloat(strings.TrimSpace(fields[0]), 64); err == nil && u >= 0 && u <= 100 {
+				g.UtilPct = &u
+			}
+			if usedBytes, err := strconv.ParseUint(strings.TrimSpace(fields[1]), 10, 64); err == nil && usedBytes > 0 {
+				g.MemUsedMB = usedBytes / (1024 * 1024)
+			}
+			if totBytes, err := strconv.ParseUint(strings.TrimSpace(fields[2]), 10, 64); err == nil && totBytes > 0 {
+				g.MemTotalMB = totBytes / (1024 * 1024)
+			}
+			if g.UtilPct != nil || g.MemTotalMB > 0 {
+				return g
+			}
+		}
+	}
+	return nil
 }

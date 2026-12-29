@@ -280,7 +280,7 @@ func TestDesktopWSConfigInMe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv.SetVersion("1.0.18")
+	srv.SetVersion("1.0.19")
 	srv.SetDesktopWS("ws://127.0.0.1:12345/", "tok-abc")
 	srv.SetWebListenerHooks(nil, func() (string, string) {
 		return "http://127.0.0.1:8822/", ""
@@ -300,7 +300,7 @@ func TestDesktopWSConfigInMe(t *testing.T) {
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
 		t.Fatal(err)
 	}
-	if body["desktop"] != true || body["version"] != "1.0.18" || body["wsBase"] != "ws://127.0.0.1:12345/" || body["wsToken"] != "tok-abc" || body["webUrl"] != "http://127.0.0.1:8822/" {
+	if body["desktop"] != true || body["version"] != "1.0.19" || body["wsBase"] != "ws://127.0.0.1:12345/" || body["wsToken"] != "tok-abc" || body["webUrl"] != "http://127.0.0.1:8822/" {
 		t.Fatalf("unexpected /api/me desktop payload: %+v", body)
 	}
 
@@ -370,5 +370,52 @@ func TestExportSSHConfigEndpoint(t *testing.T) {
 	}
 	if body.Count != 1 || !strings.Contains(body.Config, "Host prod-web") || !strings.Contains(body.Config, "Port 2200") || strings.Contains(body.Config, "secret") {
 		t.Fatalf("unexpected export response: %+v", body)
+	}
+}
+
+func TestVersionCheckEndpoint(t *testing.T) {
+	if compareSemver("1.0.9", "1.0.10") != -1 || compareSemver("v1.0.18", "1.0.18") != 0 || compareSemver("1.1.0", "1.0.99") != 1 {
+		t.Fatalf("unexpected compareSemver result")
+	}
+
+	ghMock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"tag_name":"v1.0.20","html_url":"https://github.com/Cnxiaohun/ryo-ssh/releases/tag/v1.0.20"}`))
+	}))
+	defer ghMock.Close()
+
+	dir := t.TempDir()
+	mk, _ := crypto.LoadOrCreateMasterKey(dir + "/master.key")
+	st, _ := store.NewStore(dir, mk)
+	sm := sshmgr.NewSessionManager()
+	defer sm.CloseAll()
+
+	srv, err := New(st, sm, auth.Extractor{AllowLocalDev: true, DefaultUserID: "desktop"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.SetVersion("1.0.19")
+	srv.updater.endpoint = ghMock.URL
+
+	ts := httptest.NewServer(srv)
+	defer ts.Close()
+
+	res, err := http.Get(ts.URL + "/api/version/check")
+	if err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/version/check failed: %v", err)
+	}
+	defer res.Body.Close()
+
+	var body struct {
+		Current   string `json:"current"`
+		Latest    string `json:"latest"`
+		HasUpdate bool   `json:"hasUpdate"`
+		URL       string `json:"url"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	if !body.HasUpdate || body.Current != "1.0.19" || body.Latest != "1.0.20" || !strings.Contains(body.URL, "v1.0.20") {
+		t.Fatalf("unexpected update check response: %+v", body)
 	}
 }

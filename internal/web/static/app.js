@@ -1,4 +1,11 @@
 (() => {
+  const I18N = window.RyoI18n || {
+    t: (k) => k,
+    setLang: () => 'zh',
+    applyDOM: () => {},
+  };
+  const t = (k, v) => I18N.t(k, v);
+
   const TERM_THEMES = {
     'tokyo-night': {
       background: '#11131d',
@@ -253,11 +260,22 @@
     renderedLayout: null,
     renderedPaneIds: [],
     desktop: false,
+    version: '',
+    updateInfo: null,
     webUrl: '',
     webErr: '',
     wsBase: '',
     wsToken: '',
   };
+
+  function openExternalURL(url) {
+    if (!url) return;
+    if (state.desktop && window.runtime && typeof window.runtime.BrowserOpenURL === 'function') {
+      window.runtime.BrowserOpenURL(url);
+      return;
+    }
+    window.open(url, '_blank', 'noopener');
+  }
 
   function syncDesktopOpenTabBtn() {
     const btn = $('#btn-open-tab');
@@ -268,7 +286,7 @@
     }
     if (state.webUrl) {
       btn.classList.remove('hidden');
-      btn.title = `在浏览器打开 (${state.webUrl})`;
+      btn.title = t('titlebar.openBrowser', { url: state.webUrl });
     } else {
       btn.classList.add('hidden');
     }
@@ -306,7 +324,7 @@
         state.locked = true;
         renderLockOverlay();
       }
-      throw new Error(data.error || `请求失败 (${res.status})`);
+      throw new Error(data.error || t('common.requestFailed', { status: res.status }));
     }
     return data;
   }
@@ -327,7 +345,100 @@
     return TERM_THEMES[state.settings.terminalTheme] || TERM_THEMES['tokyo-night'];
   }
 
+  function applyLanguageUI() {
+    I18N.applyDOM();
+    syncDesktopOpenTabBtn();
+    renderHosts();
+    renderWelcomeCards();
+    renderCredentials();
+    renderSnippets();
+    renderSessionTabs();
+    state.sessions.forEach((s) => {
+      const reconBtn = s.el && s.el.querySelector('[data-pact="reconnect"]');
+      const closeBtn = s.el && s.el.querySelector('[data-pact="close"]');
+      if (reconBtn) reconBtn.title = t('session.reconnectBtn');
+      if (closeBtn) closeBtn.title = t('session.closeBtn');
+    });
+    const sftpBox = $('#sftp-dropzone');
+    if (sftpBox && !state.focusedSessionId) {
+      sftpBox.innerHTML = `<div class="empty-hint">${escHtml(t('sftp.noSession'))}</div>`;
+    }
+    syncUpdateUI();
+  }
+
+  function syncUpdateUI() {
+    const info = state.updateInfo;
+    const badge = $('#btn-update-badge');
+    const stEl = $('#settings-update-status');
+    const verTitle = $('#settings-version-title');
+    const curVer = state.version || ($('#app-version')?.textContent || '').replace(/^v/, '');
+    if (verTitle) {
+      verTitle.textContent = curVer ? `Ryo SSH v${curVer}` : 'Ryo SSH';
+    }
+    if (badge) {
+      if (info && info.hasUpdate && info.latest) {
+        badge.textContent = t('update.badge', { ver: info.latest });
+        badge.title = t('update.availableTitle', { ver: info.latest });
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+    if (stEl) {
+      stEl.style.cursor = '';
+      stEl.onclick = null;
+      if (!info) {
+        stEl.textContent = curVer ? t('update.currentOnly', { ver: curVer }) : '';
+      } else if (info.hasUpdate && info.latest) {
+        stEl.textContent = t('update.availableStatus', { ver: info.latest });
+        stEl.style.color = 'var(--accent)';
+        stEl.style.cursor = 'pointer';
+        stEl.onclick = () => openExternalURL(info.url);
+      } else if (info.offline) {
+        stEl.textContent = t('update.offline');
+        stEl.style.color = '';
+      } else {
+        stEl.textContent = t('update.upToDate', { ver: info.current || curVer });
+        stEl.style.color = '';
+      }
+    }
+  }
+
+  async function checkForUpdates(manual = false) {
+    const stEl = $('#settings-update-status');
+    if (manual && stEl) {
+      stEl.textContent = t('update.checking');
+      stEl.style.color = '';
+    }
+    try {
+      const info = await api(manual ? 'api/version/check?force=1' : 'api/version/check');
+      state.updateInfo = info;
+      syncUpdateUI();
+      if (info.hasUpdate && info.latest) {
+        if (manual) {
+          toast(t('update.toastAvailable', { ver: info.latest }), 'ok');
+        } else {
+          try {
+            const seenKey = 'ryo_seen_ver_' + info.latest;
+            if (!sessionStorage.getItem(seenKey)) {
+              sessionStorage.setItem(seenKey, '1');
+              toast(t('update.toastAvailable', { ver: info.latest }), 'ok');
+            }
+          } catch (_) {
+            toast(t('update.toastAvailable', { ver: info.latest }), 'ok');
+          }
+        }
+      } else if (manual) {
+        if (info.offline) toast(t('update.offline'), 'err');
+        else toast(t('update.upToDate', { ver: info.current || state.version }), 'ok');
+      }
+    } catch (_) {
+      if (manual) toast(t('update.offline'), 'err');
+    }
+  }
+
   async function init() {
+    I18N.applyDOM();
     bindUI();
     if (window.innerWidth <= 720) {
       $('#sidebar').classList.add('collapsed');
@@ -336,6 +447,8 @@
       const me = await api('api/me');
       state.user = me.user;
       state.locked = me.locked;
+      state.settings = { ...state.settings, ...me.settings };
+      I18N.setLang(state.settings.language || 'auto');
       if (me.desktop) {
         state.desktop = true;
         state.wsBase = me.wsBase || '';
@@ -343,13 +456,13 @@
         state.webUrl = me.webUrl || '';
         state.webErr = me.webErr || '';
         document.documentElement.setAttribute('data-desktop', 'true');
-        syncDesktopOpenTabBtn();
       }
-      state.settings = { ...state.settings, ...me.settings };
       applyThemeAndSettings();
+      applyLanguageUI();
       if (me.version) {
+        state.version = me.version.replace(/^v/, '');
         const verEl = $('#app-version');
-        if (verEl) verEl.textContent = me.version.startsWith('v') ? me.version : 'v' + me.version;
+        if (verEl) verEl.textContent = 'v' + state.version;
       }
       $('#user-badge').textContent = 'ryo.hvncloud.com';
       renderLockOverlay();
@@ -357,8 +470,9 @@
         await refreshVaultData();
         await restoreActiveSessions();
       }
+      checkForUpdates(false);
     } catch (err) {
-      toast('初始化失败: ' + err.message, 'err');
+      toast(t('common.initFailed', { msg: err.message }), 'err');
     }
   }
 
@@ -372,12 +486,12 @@
     const lockBtn = $('#btn-vault-lock-state');
     if (state.settings.vaultLockEnabled) {
       lockBtn.classList.remove('hidden');
-      $('#vault-lock-desc').textContent = '已启用主密码，超时或手动锁定后需输入密码解锁。';
-      $('#btn-toggle-vault-lock').textContent = '关闭主密码';
+      $('#vault-lock-desc').textContent = t('modal.settings.vaultLockEnabled');
+      $('#btn-toggle-vault-lock').textContent = t('modal.settings.vaultDisable');
     } else {
       lockBtn.classList.add('hidden');
-      $('#vault-lock-desc').textContent = '未启用主密码时，凭据使用本地主密钥（AES-256-GCM）加密存储。';
-      $('#btn-toggle-vault-lock').textContent = '启用主密码';
+      $('#vault-lock-desc').textContent = t('modal.settings.vaultLockDisabled');
+      $('#btn-toggle-vault-lock').textContent = t('modal.settings.vaultEnable');
     }
 
     state.sessions.forEach((s) => {
@@ -421,10 +535,10 @@
   }
 
   function hostAuthMeta(h) {
-    let auth = { cls: '', icon: SVG.server, label: '密码' };
-    if (h.credentialId) auth = { cls: 'vault', icon: SVG.key, label: '凭据库' };
-    else if (h.authType === 'key') auth = { cls: 'key', icon: SVG.key, label: '私钥' };
-    else if (h.authType === 'interactive') auth = { cls: 'ask', icon: SVG.lock, label: '手输' };
+    let auth = { cls: '', icon: SVG.server, label: t('host.authPassword') };
+    if (h.credentialId) auth = { cls: 'vault', icon: SVG.key, label: t('host.authVault') };
+    else if (h.authType === 'key') auth = { cls: 'key', icon: SVG.key, label: t('host.authKey') };
+    else if (h.authType === 'interactive') auth = { cls: 'ask', icon: SVG.lock, label: t('host.authInteractive') };
 
     if (h.icon && HOST_ICON_MAP.has(h.icon)) {
       const ico = HOST_ICON_MAP.get(h.icon);
@@ -471,13 +585,13 @@
     const container = $('#host-list');
     container.innerHTML = '';
     if (list.length === 0) {
-      container.innerHTML = '<div class="empty-hint">暂无主机，点击「+ 新建主机」添加</div>';
+      container.innerHTML = `<div class="empty-hint">${escHtml(t('host.emptySidebar'))}</div>`;
       return;
     }
 
     const groups = new Map();
     for (const h of list) {
-      const g = h.favorite ? '置顶' : (h.group || '默认分组');
+      const g = h.favorite ? t('host.pinned') : (h.group || t('host.defaultGroup'));
       if (!groups.has(g)) groups.set(g, []);
       groups.get(g).push(h);
     }
@@ -508,9 +622,9 @@
           </div>
           <div class="item-actions">
             ${live.length > 1 ? `<span class="host-sess-pill">${live.length}</span>` : ''}
-            <button class="icon-btn xs" data-act="new-tab" title="新开终端">${SVG.plus}</button>
-            <button class="icon-btn xs" data-act="edit" title="编辑">${SVG.edit}</button>
-            <button class="icon-btn xs" data-act="del" title="删除">${SVG.trash}</button>
+            <button class="icon-btn xs" data-act="new-tab" title="${escHtml(t('host.newTabTitle'))}">${SVG.plus}</button>
+            <button class="icon-btn xs" data-act="edit" title="${escHtml(t('common.edit'))}">${SVG.edit}</button>
+            <button class="icon-btn xs" data-act="del" title="${escHtml(t('common.delete'))}">${SVG.trash}</button>
           </div>
         `;
         el.addEventListener('click', (e) => {
@@ -535,7 +649,7 @@
     $('#host-count-badge').textContent = `${state.hosts.length}`;
     const sorted = [...state.hosts].sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0));
     if (sorted.length === 0) {
-      wrap.innerHTML = '<div class="empty-hint" style="grid-column:1/-1">暂无主机</div>';
+      wrap.innerHTML = `<div class="empty-hint" style="grid-column:1/-1">${escHtml(t('host.emptyWelcome'))}</div>`;
       return;
     }
     for (const h of sorted) {
@@ -553,14 +667,14 @@
             <div class="w-card-title">${escHtml(h.name)}</div>
           </div>
           <div style="display:flex;align-items:center;gap:4px;">
-            <button class="icon-btn xs" data-act="new-tab" title="新开终端">${SVG.plus}</button>
-            <span class="tag-pill">${meta.label}</span>
+            <button class="icon-btn xs" data-act="new-tab" title="${escHtml(t('host.newTabTitle'))}">${SVG.plus}</button>
+            <span class="tag-pill">${escHtml(meta.label)}</span>
           </div>
         </div>
         <div class="w-card-sub">${escHtml(h.username || 'root')}@${escHtml(h.host)}:${h.port}</div>
         <div class="w-card-foot">
-          <span>${escHtml(h.favorite ? '置顶' : (h.group || '默认分组'))}</span>
-          <span>${live.length > 0 ? `已连接 (${live.length})` : (h.jumpHostId ? '跳板机' : '直连')}</span>
+          <span>${escHtml(h.favorite ? t('host.pinned') : (h.group || t('host.defaultGroup')))}</span>
+          <span>${live.length > 0 ? t('host.connectedCount', { count: live.length }) : (h.jumpHostId ? t('host.jumpBadge') : t('host.directBadge'))}</span>
         </div>
       `;
       card.addEventListener('click', (e) => {
@@ -580,7 +694,7 @@
     const container = $('#cred-list');
     container.innerHTML = '';
     if (state.credentials.length === 0) {
-      container.innerHTML = '<div class="empty-hint">暂无可复用凭据</div>';
+      container.innerHTML = `<div class="empty-hint">${escHtml(t('cred.empty'))}</div>`;
       return;
     }
     for (const c of state.credentials) {
@@ -591,11 +705,11 @@
         <div class="avatar-badge ${isKey ? 'key' : ''}">${isKey ? SVG.key : SVG.lock}</div>
         <div class="item-main">
           <div class="item-title">${escHtml(c.name)}</div>
-          <div class="item-sub">${escHtml(c.username || '-')} · ${isKey ? 'SSH 私钥' : '密码'}</div>
+          <div class="item-sub">${escHtml(c.username || '-')} · ${escHtml(isKey ? t('cred.typeKey') : t('cred.typePass'))}</div>
         </div>
         <div class="item-actions">
-          <button class="icon-btn xs" data-act="edit" title="编辑">${SVG.edit}</button>
-          <button class="icon-btn xs" data-act="del" title="删除">${SVG.trash}</button>
+          <button class="icon-btn xs" data-act="edit" title="${escHtml(t('common.edit'))}">${SVG.edit}</button>
+          <button class="icon-btn xs" data-act="del" title="${escHtml(t('common.delete'))}">${SVG.trash}</button>
         </div>
       `;
       el.addEventListener('click', (e) => {
@@ -613,7 +727,7 @@
     container.innerHTML = '';
     const groups = new Map();
     for (const sn of state.snippets) {
-      const cat = sn.category || '自定义';
+      const cat = sn.category || t('snippets.defaultCat');
       if (!groups.has(cat)) groups.set(cat, []);
       groups.get(cat).push(sn);
     }
@@ -632,8 +746,8 @@
             <div class="item-sub">${escHtml(sn.command)}</div>
           </div>
           <div class="item-actions">
-            <button class="icon-btn xs" data-act="edit" title="编辑">${SVG.edit}</button>
-            <button class="icon-btn xs" data-act="del" title="删除">${SVG.trash}</button>
+            <button class="icon-btn xs" data-act="edit" title="${escHtml(t('common.edit'))}">${SVG.edit}</button>
+            <button class="icon-btn xs" data-act="del" title="${escHtml(t('common.delete'))}">${SVG.trash}</button>
           </div>
         `;
         el.addEventListener('click', (e) => {
@@ -654,7 +768,7 @@
   async function connectSavedHost(h) {
     let runtimeSecret = '';
     if (h.authType === 'interactive' && !h.credentialId) {
-      const p = window.prompt(`请输入 ${h.username}@${h.host} 的登录密码：`);
+      const p = window.prompt(t('session.promptPassword', { user: h.username, host: h.host }));
       if (p === null) return;
       runtimeSecret = p;
     }
@@ -663,13 +777,13 @@
 
   async function openSession(payload) {
     try {
-      toast('正在连接...');
+      toast(t('session.connecting'));
       const info = await api('api/sessions', {
         method: 'POST',
         body: JSON.stringify({ ...payload, cols: 120, rows: 32 }),
       });
       attachSessionUI(info, payload);
-      toast(`已连接 ${info.hostName}`, 'ok');
+      toast(t('session.connected', { name: info.hostName }), 'ok');
       if (window.innerWidth <= 720) {
         $('#sidebar').classList.add('collapsed');
       }
@@ -687,11 +801,11 @@
       ? { hostId: sessObj.info.hostId }
       : (sessObj.connectPayload || null);
     if (!payload) {
-      toast('临时会话无法自动重连，请重新连接', 'err');
+      toast(t('session.ephemeralNoReconnect'), 'err');
       return;
     }
     try {
-      sessObj.term.write('\r\n\x1b[90m[正在重新建立 SSH 连接...]\x1b[0m\r\n');
+      sessObj.term.write(`\r\n\x1b[90m${t('session.reconnecting')}\x1b[0m\r\n`);
       const newInfo = await api('api/sessions', {
         method: 'POST',
         body: JSON.stringify({ ...payload, cols: sessObj.term.cols || 120, rows: sessObj.term.rows || 32 }),
@@ -715,7 +829,7 @@
       renderHosts();
       renderWelcomeCards();
     } catch (err) {
-      toast('重连失败: ' + err.message, 'err');
+      toast(t('session.reconnectFailed', { msg: err.message }), 'err');
     }
   }
 
@@ -727,8 +841,8 @@
       <div class="pane-head">
         <span>${escHtml(info.hostName)} · ${escHtml(info.username)}@${escHtml(info.addr)}</span>
         <div style="display:flex;gap:2px;">
-          <button class="icon-btn xs" data-pact="reconnect" title="重新连接">${SVG.refresh}</button>
-          <button class="icon-btn xs" data-pact="close" title="关闭会话">✕</button>
+          <button class="icon-btn xs" data-pact="reconnect" title="${escHtml(t('session.reconnectBtn'))}">${SVG.refresh}</button>
+          <button class="icon-btn xs" data-pact="close" title="${escHtml(t('session.closeBtn'))}">✕</button>
         </div>
       </div>
       <div class="pane-body"></div>
@@ -808,7 +922,7 @@
       renderSessionTabs();
       renderHosts();
       renderWelcomeCards();
-      if (manual) toast('已重连', 'ok');
+      if (manual) toast(t('session.reconnected'), 'ok');
     };
     ws.onmessage = (ev) => {
       if (ev.data instanceof ArrayBuffer) {
@@ -819,7 +933,7 @@
         const msg = JSON.parse(ev.data);
         if (msg.type === 'status' && msg.status === 'closed') {
           sessObj.info.status = 'closed';
-          sessObj.term.write('\r\n\x1b[33m[会话已关闭]\x1b[0m\r\n');
+          sessObj.term.write(`\r\n\x1b[33m${t('session.closedNotice')}\x1b[0m\r\n`);
           renderSessionTabs();
           renderHosts();
           renderWelcomeCards();
@@ -828,7 +942,7 @@
     };
     ws.onclose = () => {
       if (state.sessions.has(sessObj.info.id) && sessObj.info.status === 'connected') {
-        sessObj.term.write('\r\n\x1b[90m[连接已断开]\x1b[0m\r\n');
+        sessObj.term.write(`\r\n\x1b[90m${t('session.disconnectedNotice')}\x1b[0m\r\n`);
       }
     };
   }
@@ -889,6 +1003,7 @@
     state.focusedSessionId = id;
     if (changed) {
       state.sftpPath = '~';
+      resetMonitorBar();
     }
     state.sessions.forEach((s, sid) => {
       s.el.classList.toggle('focused', sid === id);
@@ -973,7 +1088,7 @@
         ${chk}
         <span class="status-dot"></span>
         <span class="tab-name">${escHtml(s.info.hostName)}</span>
-        <button class="tab-close" title="关闭">✕</button>
+        <button class="tab-close" title="${escHtml(t('session.tabClose'))}">✕</button>
       `;
       tab.addEventListener('dragstart', (e) => {
         if (e.target && e.target.closest && e.target.closest('.tab-close, .bc-chk')) {
@@ -1108,6 +1223,41 @@
     state.monitorTimer = setInterval(fetchMetricsNow, sec * 1000);
   }
 
+  function resetMonitorBar() {
+    $('#m-host').textContent = '-';
+    $('#m-lat').textContent = '-';
+    $('#m-cpu-chip').classList.remove('hidden');
+    $('#m-cpu').textContent = '-';
+    $('#m-cpu-bar').style.width = '0%';
+    $('#m-mem-chip').classList.remove('hidden');
+    $('#m-mem').textContent = '-';
+    $('#m-mem-bar').style.width = '0%';
+    $('#m-swap-chip').classList.add('hidden');
+    $('#m-gpu-chip').classList.add('hidden');
+    $('#m-temp-chip').classList.add('hidden');
+    $('#m-disk-chip').classList.add('hidden');
+    $('#m-net-chip').classList.add('hidden');
+    $('#m-load-chip').classList.add('hidden');
+    $('#m-up-chip').classList.add('hidden');
+  }
+
+  function fmtUptime(sec) {
+    const s = Number(sec) || 0;
+    if (s <= 0) return '';
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    if (d > 0) return `${d}d ${h}h`;
+    if (h > 0) return `${h}h ${m}m`;
+    return `${Math.max(1, m)}m`;
+  }
+
+  function fmtMemMB(mb) {
+    if (!mb) return '0M';
+    if (mb >= 1024) return (mb / 1024).toFixed(1) + 'G';
+    return mb + 'M';
+  }
+
   async function fetchMetricsNow() {
     if (state.activeView !== 'terminal' || !$('#btn-toggle-monitor').classList.contains('active')) return;
     const id = state.focusedSessionId;
@@ -1117,13 +1267,79 @@
     try {
       const m = await api(`api/sessions/${id}/metrics`);
       $('#m-host').textContent = m.hostname || s.info.hostName;
-      $('#m-cpu').textContent = `${m.cpuPercent.toFixed(1)}%`;
-      $('#m-cpu-bar').style.width = `${Math.min(100, Math.max(2, m.cpuPercent)).toFixed(0)}%`;
-      $('#m-mem').textContent = `${fmtKB(m.memUsedKB)}/${fmtKB(m.memTotalKB)}`;
-      $('#m-mem-bar').style.width = `${Math.min(100, Math.max(2, m.memPercent)).toFixed(0)}%`;
-      $('#m-disk').textContent = m.diskTotal ? `${m.diskUsed}/${m.diskTotal} (${m.diskPct})` : '-';
-      $('#m-net').textContent = `↓${fmtBytes(m.netRxBps)}/s ↑${fmtBytes(m.netTxBps)}/s`;
-      $('#m-load').textContent = m.loadAvg || '-';
+
+      const hasCPU = !!m.hasCpu;
+      $('#m-cpu-chip').classList.toggle('hidden', !hasCPU);
+      if (hasCPU) {
+        $('#m-cpu').textContent = `${m.cpuPercent.toFixed(1)}%`;
+        $('#m-cpu-bar').style.width = `${Math.min(100, Math.max(2, m.cpuPercent)).toFixed(0)}%`;
+      }
+
+      const hasMem = Number(m.memTotalKB) > 0;
+      $('#m-mem-chip').classList.toggle('hidden', !hasMem);
+      if (hasMem) {
+        $('#m-mem').textContent = `${fmtKB(m.memUsedKB)}/${fmtKB(m.memTotalKB)}`;
+        $('#m-mem-bar').style.width = `${Math.min(100, Math.max(2, m.memPercent)).toFixed(0)}%`;
+      }
+
+      const hasSwap = Number(m.swapTotalKB) > 0;
+      $('#m-swap-chip').classList.toggle('hidden', !hasSwap);
+      if (hasSwap) {
+        $('#m-swap').textContent = `${fmtKB(m.swapUsedKB)}/${fmtKB(m.swapTotalKB)}`;
+      }
+
+      const g = m.gpu;
+      const hasGPU = !!(g && (typeof g.utilPercent === 'number' || Number(g.memTotalMB) > 0 || g.name));
+      $('#m-gpu-chip').classList.toggle('hidden', !hasGPU);
+      if (hasGPU) {
+        const parts = [];
+        const hasUtil = typeof g.utilPercent === 'number' && !Number.isNaN(g.utilPercent);
+        $('#m-gpu-bar-wrap').classList.toggle('hidden', !hasUtil);
+        if (hasUtil) {
+          parts.push(`${g.utilPercent.toFixed(0)}%`);
+          $('#m-gpu-bar').style.width = `${Math.min(100, Math.max(2, g.utilPercent)).toFixed(0)}%`;
+        }
+        if (Number(g.memTotalMB) > 0) {
+          parts.push(`${fmtMemMB(g.memUsedMB || 0)}/${fmtMemMB(g.memTotalMB)}`);
+        }
+        if (typeof g.tempC === 'number' && !Number.isNaN(g.tempC)) {
+          parts.push(`${g.tempC.toFixed(0)}°C`);
+        }
+        $('#m-gpu').textContent = parts.join(' · ') || g.name || '-';
+        $('#m-gpu-chip').title = g.name || 'GPU';
+      }
+
+      const hasTemp = typeof m.tempC === 'number' && !Number.isNaN(m.tempC);
+      $('#m-temp-chip').classList.toggle('hidden', !hasTemp);
+      if (hasTemp) {
+        $('#m-temp').textContent = `${m.tempC.toFixed(1)}°C`;
+        $('#m-temp-chip').title = m.tempSource ? t('monitor.tempSourceTitle', { src: m.tempSource }) : '';
+      }
+
+      const hasDisk = !!m.diskTotal;
+      $('#m-disk-chip').classList.toggle('hidden', !hasDisk);
+      if (hasDisk) {
+        $('#m-disk').textContent = `${m.diskUsed}/${m.diskTotal} (${m.diskPct})`;
+      }
+
+      const hasNet = !!m.hasNet;
+      $('#m-net-chip').classList.toggle('hidden', !hasNet);
+      if (hasNet) {
+        $('#m-net').textContent = `↓${fmtBytes(m.netRxBps)}/s ↑${fmtBytes(m.netTxBps)}/s`;
+      }
+
+      const hasLoad = !!m.loadAvg;
+      $('#m-load-chip').classList.toggle('hidden', !hasLoad);
+      if (hasLoad) {
+        $('#m-load').textContent = m.loadAvg;
+      }
+
+      const hasUp = Number(m.uptimeSec) > 0;
+      $('#m-up-chip').classList.toggle('hidden', !hasUp);
+      if (hasUp) {
+        $('#m-up').textContent = fmtUptime(m.uptimeSec);
+      }
+
       $('#m-lat').textContent = `${m.latencyMs} ms`;
     } catch (_) {}
   }
@@ -1145,7 +1361,7 @@
     const id = state.focusedSessionId;
     const box = $('#sftp-dropzone');
     if (!id) {
-      box.innerHTML = '<div class="empty-hint">未连接会话</div>';
+      box.innerHTML = `<div class="empty-hint">${escHtml(t('sftp.noSession'))}</div>`;
       return;
     }
     try {
@@ -1155,7 +1371,7 @@
       const entries = res.entries || [];
       box.innerHTML = '';
       if (entries.length === 0) {
-        box.innerHTML = '<div class="empty-hint">目录为空</div>';
+        box.innerHTML = `<div class="empty-hint">${escHtml(t('sftp.emptyDir'))}</div>`;
         return;
       }
       for (const e of entries) {
@@ -1166,10 +1382,10 @@
           <span class="sftp-name" title="${escHtml(e.path)}">${escHtml(e.name)}</span>
           <span class="sftp-meta">${e.isDir ? '' : fmtBytes(e.size)}</span>
           <div class="item-actions">
-            ${e.isDir ? '' : `<button class="icon-btn xs" data-sact="edit" title="编辑">${SVG.edit}</button>`}
-            ${e.isDir ? '' : `<button class="icon-btn xs" data-sact="dl" title="下载">${SVG.download}</button>`}
-            <button class="icon-btn xs" data-sact="mv" title="重命名">${SVG.rename}</button>
-            <button class="icon-btn xs" data-sact="rm" title="删除">${SVG.trash}</button>
+            ${e.isDir ? '' : `<button class="icon-btn xs" data-sact="edit" title="${escHtml(t('sftp.edit'))}">${SVG.edit}</button>`}
+            ${e.isDir ? '' : `<button class="icon-btn xs" data-sact="dl" title="${escHtml(t('sftp.download'))}">${SVG.download}</button>`}
+            <button class="icon-btn xs" data-sact="mv" title="${escHtml(t('sftp.rename'))}">${SVG.rename}</button>
+            <button class="icon-btn xs" data-sact="rm" title="${escHtml(t('sftp.delete'))}">${SVG.trash}</button>
           </div>
         `;
         row.addEventListener('click', async (ev) => {
@@ -1191,13 +1407,13 @@
             } else if (act === 'edit') {
               openRemoteEditor(id, e.path);
             } else if (act === 'mv') {
-              const np = window.prompt('重命名为（完整路径）：', e.path);
+              const np = window.prompt(t('sftp.renamePrompt'), e.path);
               if (np && np !== e.path) {
                 await api(`api/sftp/${id}/rename`, { method: 'POST', body: JSON.stringify({ oldPath: e.path, newPath: np }) });
                 loadSFTP(state.sftpPath);
               }
             } else if (act === 'rm') {
-              if (!window.confirm(`确认删除 ${e.name}？`)) return;
+              if (!window.confirm(t('sftp.confirmDelete', { name: e.name }))) return;
               await api(`api/sftp/${id}/rm`, { method: 'POST', body: JSON.stringify({ path: e.path, recursive: e.isDir }) });
               loadSFTP(state.sftpPath);
             }
@@ -1208,7 +1424,7 @@
         box.appendChild(row);
       }
     } catch (err) {
-      toast('SFTP 读取失败: ' + err.message, 'err');
+      toast(t('sftp.readFailed', { msg: err.message }), 'err');
     }
   }
 
@@ -1216,7 +1432,7 @@
     try {
       const res = await api(`api/sftp/${sessionId}/file?path=${encodeURIComponent(filePath)}`);
       state.editingFilePath = filePath;
-      $('#editor-filename').textContent = `编辑: ${filePath}`;
+      $('#editor-filename').textContent = t('modal.editor.editing', { path: filePath });
       $('#editor-textarea').value = res.content || '';
       openModal('#modal-editor');
     } catch (err) {
@@ -1231,25 +1447,25 @@
     fd.append('dir', state.sftpPath || '~');
     for (const f of files) fd.append('file', f);
     try {
-      toast(`正在上传 ${files.length} 个文件...`);
+      toast(t('sftp.uploading', { count: files.length }));
       await api(`api/sftp/${id}/upload?dir=${encodeURIComponent(state.sftpPath || '~')}`, { method: 'POST', body: fd });
-      toast('上传完成', 'ok');
+      toast(t('sftp.uploadDone'), 'ok');
       loadSFTP(state.sftpPath);
     } catch (err) {
-      toast('上传失败: ' + err.message, 'err');
+      toast(t('sftp.uploadFailed', { msg: err.message }), 'err');
     }
   }
 
   function runSnippet(sn) {
     const s = state.sessions.get(state.focusedSessionId);
     if (!s) {
-      toast('请先打开并选中一个终端会话', 'err');
+      toast(t('snippets.selectSessionFirst'), 'err');
       return;
     }
     let cmd = sn.command;
     const vars = Array.from(new Set([...cmd.matchAll(/\{\{([^}]+)\}\}/g)].map((m) => m[1].trim())));
     for (const v of vars) {
-      const val = window.prompt(`填写参数 "${v}"：`);
+      const val = window.prompt(t('snippets.paramPrompt', { name: v }));
       if (val === null) return;
       cmd = cmd.replaceAll(`{{${v}}}`, val);
     }
@@ -1279,9 +1495,10 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `icon-opt ${(selectedId || '') === ico.id ? 'active' : ''}`;
+      const icoLabel = ['auto', 'fnos', 'cloud', 'router', 'database', 'bastion'].includes(ico.id) ? t('icon.' + ico.id) : ico.label;
       btn.innerHTML = `
         <span class="icon-opt-badge" style="background:${ico.bg};color:${ico.fg};">${ico.svg}</span>
-        <span>${escHtml(ico.label)}</span>
+        <span>${escHtml(icoLabel)}</span>
       `;
       btn.addEventListener('click', () => {
         f.icon.value = ico.id;
@@ -1295,17 +1512,17 @@
   function openHostModal(h = null) {
     const f = $('#form-host');
     f.reset();
-    $('#modal-host-title').textContent = h ? '编辑主机' : '新建主机';
+    $('#modal-host-title').textContent = h ? t('modal.host.editTitle') : t('modal.host.newTitle');
     const credSel = $('#host-credential-id');
     credSel.innerHTML = state.credentials.map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.name)} (${escHtml(c.username)})</option>`).join('');
     const jumpSel = $('#host-jump-id');
-    jumpSel.innerHTML = '<option value="">直连（无跳板机）</option>' +
+    jumpSel.innerHTML = `<option value="">${escHtml(t('modal.host.jumpNone'))}</option>` +
       state.hosts.filter((x) => !h || x.id !== h.id).map((x) => `<option value="${escHtml(x.id)}">${escHtml(x.name)} (${escHtml(x.host)})</option>`).join('');
 
     if (h) {
       f.id.value = h.id;
       f.name.value = h.name || '';
-      f.group.value = h.group || '默认分组';
+      f.group.value = h.group || t('host.defaultGroup');
       f.host.value = h.host || '';
       f.port.value = h.port || 22;
       f.username.value = h.username || 'root';
@@ -1317,8 +1534,9 @@
       f.favorite.checked = !!h.favorite;
       f.notes.value = h.notes || '';
       renderIconPicker(h.icon || '');
-      $('#host-secret-hint').textContent = h.hasSecret ? '(已加密保存，留空不变)' : '';
+      $('#host-secret-hint').textContent = h.hasSecret ? t('modal.host.secretSavedHint') : '';
     } else {
+      f.group.value = t('host.defaultGroup');
       renderIconPicker('');
       $('#host-secret-hint').textContent = '';
     }
@@ -1336,11 +1554,11 @@
   }
 
   async function deleteHost(h) {
-    if (!window.confirm(`确认删除主机「${h.name}」？`)) return;
+    if (!window.confirm(t('host.confirmDelete', { name: h.name }))) return;
     try {
       await api(`api/hosts/${h.id}`, { method: 'DELETE' });
       await refreshVaultData();
-      toast('已删除主机', 'ok');
+      toast(t('host.deleted'), 'ok');
     } catch (err) {
       toast(err.message, 'err');
     }
@@ -1349,14 +1567,14 @@
   function openCredModal(c = null) {
     const f = $('#form-cred');
     f.reset();
-    $('#modal-cred-title').textContent = c ? '编辑凭据' : '新建可复用凭据';
+    $('#modal-cred-title').textContent = c ? t('modal.cred.editTitle') : t('modal.cred.newTitle');
     if (c) {
       f.id.value = c.id;
       f.name.value = c.name || '';
       f.username.value = c.username || '';
       f.authType.value = c.authType || 'password';
       f.notes.value = c.notes || '';
-      $('#cred-secret-hint').textContent = c.hasSecret ? '(已保存，留空保留原值)' : '';
+      $('#cred-secret-hint').textContent = c.hasSecret ? t('modal.cred.secretSavedHint') : '';
     } else {
       $('#cred-secret-hint').textContent = '';
     }
@@ -1367,11 +1585,11 @@
   }
 
   async function deleteCredential(c) {
-    if (!window.confirm(`确认删除凭据「${c.name}」？`)) return;
+    if (!window.confirm(t('cred.confirmDelete', { name: c.name }))) return;
     try {
       await api(`api/credentials/${c.id}`, { method: 'DELETE' });
       await refreshVaultData();
-      toast('已删除凭据', 'ok');
+      toast(t('cred.deleted'), 'ok');
     } catch (err) {
       toast(err.message, 'err');
     }
@@ -1383,15 +1601,17 @@
     if (sn) {
       f.id.value = sn.id;
       f.name.value = sn.name;
-      f.category.value = sn.category || '自定义';
+      f.category.value = sn.category || t('snippets.defaultCat');
       f.command.value = sn.command;
       f.autoExecute.checked = !!sn.autoExecute;
+    } else {
+      f.category.value = t('snippets.defaultCat');
     }
     openModal('#modal-snippet');
   }
 
   async function deleteSnippet(sn) {
-    if (!window.confirm(`确认删除快捷命令「${sn.name}」？`)) return;
+    if (!window.confirm(t('snippets.confirmDelete', { name: sn.name }))) return;
     try {
       await api(`api/snippets/${sn.id}`, { method: 'DELETE' });
       await refreshVaultData();
@@ -1442,7 +1662,7 @@
       state.broadcastMode = !state.broadcastMode;
       $('#btn-broadcast').classList.toggle('active', state.broadcastMode);
       renderSessionTabs();
-      toast(state.broadcastMode ? '已开启广播输入' : '已关闭广播输入');
+      toast(t(state.broadcastMode ? 'session.broadcastOn' : 'session.broadcastOff'));
     });
 
     $('#btn-search-term').addEventListener('click', toggleSearchBar);
@@ -1552,7 +1772,7 @@
       if (!winMax || !window.runtime || typeof window.runtime.WindowIsMaximised !== 'function') return;
       try {
         const maxed = await window.runtime.WindowIsMaximised();
-        winMax.title = maxed ? '还原' : '最大化';
+        winMax.title = maxed ? t('win.restore') : t('win.max');
         winMax.innerHTML = maxed
           ? '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="3" width="5.5" height="5.5" rx="0.6"/><path d="M3 3V1.5h5.5V7H7"/></svg>'
           : '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="1.5" width="7" height="7" rx="0.8"/></svg>';
@@ -1638,7 +1858,7 @@
     $('#sftp-mkdir').addEventListener('click', async () => {
       const id = state.focusedSessionId;
       if (!id) return;
-      const name = (window.prompt('新建文件夹名称：') || '').trim();
+      const name = (window.prompt(t('sftp.mkdirPrompt')) || '').trim();
       if (!name) return;
       const cur = state.sftpPath && state.sftpPath !== '~' ? state.sftpPath.replace(/\/+$/, '') : '';
       const p = cur ? (cur === '/' ? '/' + name : cur + '/' + name) : name;
@@ -1646,7 +1866,7 @@
         await api(`api/sftp/${id}/mkdir`, { method: 'POST', body: JSON.stringify({ path: p }) });
         loadSFTP(state.sftpPath);
       } catch (err) {
-        toast('创建失败: ' + err.message, 'err');
+        toast(t('sftp.mkdirFailed', { msg: err.message }), 'err');
       }
     });
     $('#sftp-file-input').addEventListener('change', (e) => {
@@ -1670,11 +1890,11 @@
           method: 'PUT',
           body: JSON.stringify({ path: state.editingFilePath, content: $('#editor-textarea').value }),
         });
-        toast('保存成功', 'ok');
+        toast(t('sftp.saveOk'), 'ok');
         closeAllModals();
         loadSFTP(state.sftpPath);
       } catch (err) {
-        toast('保存失败: ' + err.message, 'err');
+        toast(t('sftp.saveFailed', { msg: err.message }), 'err');
       }
     });
 
@@ -1692,10 +1912,10 @@
       try {
         const res = await api('api/hosts/export-ssh-config');
         if (!res.count) {
-          toast('暂无可导出的主机', 'err');
+          toast(t('modal.export.none'), 'err');
           return;
         }
-        $('#export-ssh-meta').textContent = `已生成 ${res.count} 台主机配置（不包含密码与私钥明文），可直接保存为 ~/.ssh/config。`;
+        $('#export-ssh-meta').textContent = t('modal.export.meta', { count: res.count });
         $('#export-ssh-text').value = res.config || '';
         openModal('#modal-export');
       } catch (err) {
@@ -1713,11 +1933,11 @@
           el.select();
           document.execCommand('copy');
         }
-        toast('已复制到剪贴板', 'ok');
+        toast(t('modal.export.copied'), 'ok');
       } catch (_) {
         el.select();
         document.execCommand('copy');
-        toast('已复制到剪贴板', 'ok');
+        toast(t('modal.export.copied'), 'ok');
       }
     });
     $('#btn-dl-export-ssh').addEventListener('click', () => {
@@ -1749,7 +1969,7 @@
       const useVault = f.credSource.value === 'vault';
       const body = {
         name: f.name.value.trim(),
-        group: f.group.value.trim() || '默认分组',
+        group: f.group.value.trim() || t('host.defaultGroup'),
         host: f.host.value.trim(),
         port: Number(f.port.value) || 22,
         username: f.username.value.trim(),
@@ -1772,7 +1992,7 @@
         }
         closeAllModals();
         await refreshVaultData();
-        toast('已保存', 'ok');
+        toast(t('common.saved'), 'ok');
       } catch (err) {
         toast(err.message, 'err');
       }
@@ -1798,7 +2018,7 @@
         }
         closeAllModals();
         await refreshVaultData();
-        toast('已保存', 'ok');
+        toast(t('common.saved'), 'ok');
       } catch (err) {
         toast(err.message, 'err');
       }
@@ -1825,7 +2045,7 @@
       const f = e.target;
       const body = {
         name: f.name.value.trim(),
-        category: f.category.value.trim() || '自定义',
+        category: f.category.value.trim() || t('snippets.defaultCat'),
         command: f.command.value,
         autoExecute: f.autoExecute.checked,
       };
@@ -1850,13 +2070,13 @@
           body: JSON.stringify({ config: e.target.config.value }),
         });
         if (!res.count) {
-          toast('未解析到有效主机（通配符 Host * 会被跳过）', 'err');
+          toast(t('modal.import.empty'), 'err');
           return;
         }
         e.target.reset();
         closeAllModals();
         await refreshVaultData();
-        toast(`成功导入 ${res.count} 台主机`, 'ok');
+        toast(t('modal.import.success', { count: res.count }), 'ok');
       } catch (err) {
         toast(err.message, 'err');
       }
@@ -1874,10 +2094,10 @@
           statusEl.textContent = state.webErr;
           statusEl.style.color = 'var(--danger)';
         } else if (state.webUrl) {
-          statusEl.textContent = `当前监听地址：${state.webUrl}`;
+          statusEl.textContent = t('modal.settings.webListeningAt', { url: state.webUrl });
           statusEl.style.color = '';
         } else {
-          statusEl.textContent = 'Web 访问监听已关闭（仅通过当前桌面窗口使用）。';
+          statusEl.textContent = t('modal.settings.webClosed');
           statusEl.style.color = '';
         }
       }
@@ -1885,8 +2105,20 @@
     const webModeSel = $('#set-web-listen-mode');
     if (webModeSel) webModeSel.addEventListener('change', syncDesktopWebUI);
 
+    const updateBadge = $('#btn-update-badge');
+    if (updateBadge) {
+      updateBadge.addEventListener('click', () => {
+        if (state.updateInfo && state.updateInfo.url) openExternalURL(state.updateInfo.url);
+      });
+    }
+    const checkUpdateBtn = $('#btn-check-update');
+    if (checkUpdateBtn) {
+      checkUpdateBtn.addEventListener('click', () => checkForUpdates(true));
+    }
+
     $('#btn-settings').addEventListener('click', () => {
       const f = $('#form-settings');
+      if (f.language) f.language.value = state.settings.language || 'auto';
       f.theme.value = state.settings.theme || 'dark';
       f.terminalTheme.value = state.settings.terminalTheme || 'tokyo-night';
       f.fontSize.value = state.settings.fontSize || 14;
@@ -1896,6 +2128,7 @@
       if (f.webListenMode) f.webListenMode.value = state.settings.webListenMode || 'local';
       if (f.webListenPort) f.webListenPort.value = state.settings.webListenPort || 8822;
       syncDesktopWebUI();
+      syncUpdateUI();
       $('#vault-pass-input').value = '';
       openModal('#modal-settings');
     });
@@ -1905,6 +2138,7 @@
       const f = e.target;
       try {
         const payload = {
+          language: f.language ? f.language.value : 'auto',
           theme: f.theme.value,
           terminalTheme: f.terminalTheme.value,
           fontSize: Number(f.fontSize.value) || 14,
@@ -1921,18 +2155,19 @@
           body: JSON.stringify(payload),
         });
         state.settings = { ...state.settings, ...updated };
+        I18N.setLang(state.settings.language || 'auto');
         if (state.desktop) {
           state.webUrl = updated.webUrl || '';
           state.webErr = updated.webErr || '';
-          syncDesktopOpenTabBtn();
           syncDesktopWebUI();
         }
         applyThemeAndSettings();
+        applyLanguageUI();
         closeAllModals();
         if (updated.webErr) {
-          toast('设置已保存，但 ' + updated.webErr, 'err');
+          toast(t('modal.settings.savedWarnToast', { msg: updated.webErr }), 'err');
         } else {
-          toast('设置已保存', 'ok');
+          toast(t('modal.settings.savedToast'), 'ok');
         }
       } catch (err) {
         toast(err.message, 'err');
@@ -1950,7 +2185,7 @@
         state.settings = { ...state.settings, ...res.settings };
         state.locked = res.locked;
         applyThemeAndSettings();
-        toast(enable ? '已启用主密码' : '已关闭主密码', 'ok');
+        toast(t(enable ? 'modal.settings.vaultEnabledToast' : 'modal.settings.vaultDisabledToast'), 'ok');
       } catch (err) {
         toast(err.message, 'err');
       }

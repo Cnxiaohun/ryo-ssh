@@ -104,6 +104,7 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request, id
 			"autoLockMinutes":     st.AutoLockMinutes,
 			"webListenMode":       st.WebListenMode,
 			"webListenPort":       st.WebListenPort,
+			"language":            st.Language,
 			"webUrl":              webURL,
 			"webErr":              webErr,
 		})

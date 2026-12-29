@@ -434,6 +434,20 @@ button {
   color: var(--text-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
+.sb-update-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--accent-glow);
+  color: var(--accent);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  line-height: 1.4;
+}
+.sb-update-badge:hover {
+  filter: brightness(1.1);
+}
 .sb-user { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
 
 .sb-segmented {
@@ -701,6 +715,7 @@ input:focus, select:focus, textarea:focus {
   transition: width 0.35s ease;
 }
 .m-fill.mem { background: linear-gradient(90deg, #3b82f6, #38bdf8); }
+.m-fill.gpu { background: linear-gradient(90deg, #8b5cf6, #ec4899); }
 .m-lat-chip { margin-left: auto; }
 
 /* Terminal Search Floating Pill */

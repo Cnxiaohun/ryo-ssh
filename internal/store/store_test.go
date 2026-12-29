@@ -239,3 +239,33 @@ func TestExportOpenSSHConfig(t *testing.T) {
 		t.Fatalf("expected 2 re-imported hosts, got %d", len(reimported))
 	}
 }
+
+func TestUpdateSettingsLanguageAndWebListen(t *testing.T) {
+	dir := t.TempDir()
+	mk, _ := crypto.LoadOrCreateMasterKey(dir + "/master.key")
+	st, _ := NewStore(dir, mk)
+
+	saved, err := st.UpdateSettings("desktop", UserSettings{
+		Theme:         "light",
+		Language:      "en",
+		WebListenMode: "lan",
+		WebListenPort: 9922,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Language != "en" || saved.WebListenMode != "lan" || saved.WebListenPort != 9922 {
+		t.Fatalf("unexpected settings: %+v", saved)
+	}
+
+	// Invalid language should be ignored while keeping existing value.
+	saved2, err := st.UpdateSettings("desktop", UserSettings{
+		Language: "fr",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved2.Language != "en" {
+		t.Fatalf("expected language to stay en, got %q", saved2.Language)
+	}
+}
