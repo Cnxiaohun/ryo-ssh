@@ -17,6 +17,10 @@
 * **通用 Linux 独立版**：
   1. 前往 [Releases](https://github.com/Cnxiaohun/ryo-ssh/releases) 下载对应架构压缩包 `ryo-ssh-linux-<arch>-<version>.tar.gz`（支持 `amd64` / `arm64` / `armv7` / `loong64` / `riscv64`）。
   2. 解压后直接运行 `./ryo-ssh`，默认监听 `http://127.0.0.1:8822` 并使用 `./data/` 保存加密配置；如需局域网访问可运行 `./ryo-ssh --listen 0.0.0.0:8822 --allow-local-dev`。
+* **Docker 部署**：
+  1. 克隆仓库后直接执行 `docker compose up -d --build`（默认映射 `8822:8822` 端口并持久化 `./data:/data`，内置容器健康检查）。
+  2. 多架构构建并导出镜像可使用 `bash docker/build_docker.sh`（或设置 `MULTIARCH=1` 使用 `docker buildx` 构建 `linux/amd64,linux/arm64,linux/arm/v7`）。
+  3. 局域网或反向代理暴露容器端口时，建议在 **设置** 中开启 **主密码锁（Argon2id）** 以保护凭据库。
 
 ### 2. 覆盖升级
 * 直接在应用中心通过 **手动安装** 上传新版 `.fpk` 覆盖即可，已保存的服务器配置、凭据库与主密钥会完整保留（**不要先卸载再安装**）。

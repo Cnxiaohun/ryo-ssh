@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -31,7 +32,7 @@ func main() {
 		keyPath        = flag.String("key", "", "Path to master key file (defaults to <data>/master.key)")
 		gatewayPrefix  = flag.String("gateway-prefix", "/app/ryo-ssh", "fnOS unified gateway prefix")
 		allowLocalDev  = flag.Bool("allow-local-dev", false, "Allow local requests without X-Trim-Userid header")
-		healthcheck    = flag.String("healthcheck", "", "Probe healthz endpoint on given unix socket and exit")
+		healthcheck    = flag.String("healthcheck", "", "Probe healthz endpoint on given unix socket path or HTTP URL and exit")
 		probeSocket    = flag.String("probe-socket", "", "Probe whether unix socket is actively accepting connections (0=live, 3=dead)")
 	)
 	flag.Parse()
@@ -131,16 +132,18 @@ func main() {
 	}
 }
 
-func runHealthcheck(sock string) int {
-	client := &http.Client{
-		Timeout: 2 * time.Second,
-		Transport: &http.Transport{
+func runHealthcheck(target string) int {
+	client := &http.Client{Timeout: 2 * time.Second}
+	url := target
+	if !strings.HasPrefix(target, "http://") && !strings.HasPrefix(target, "https://") {
+		client.Transport = &http.Transport{
 			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-				return net.DialTimeout("unix", sock, 2*time.Second)
+				return net.DialTimeout("unix", target, 2*time.Second)
 			},
-		},
+		}
+		url = "http://unix/healthz"
 	}
-	resp, err := client.Get("http://unix/healthz")
+	resp, err := client.Get(url)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "healthcheck failed: %v\n", err)
 		return 1

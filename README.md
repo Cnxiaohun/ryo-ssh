@@ -9,7 +9,7 @@
   </p>
 </div>
 
-采用 Go 单二进制与离线内嵌前端构建，无需 Docker 及外部运行时。目前支持 **飞牛 OS（fnOS `amd64` / `arm64`）**、**Windows 桌面端（`amd64` / `arm64`）** 与 **通用 Linux 独立服务端（`amd64` / `arm64` / `armv7` / `loong64` / `riscv64`）**。
+采用 Go 单二进制与离线内嵌前端构建，无需 Docker 及外部运行时；同时也提供标准 `Dockerfile` 与 `docker-compose.yml`。目前支持 **飞牛 OS（fnOS `amd64` / `arm64`）**、**Windows 桌面端（`amd64` / `arm64`）**、**通用 Linux 独立服务端（`amd64` / `arm64` / `armv7` / `loong64` / `riscv64`）** 与 **Docker**。
 
 > 详细安装、功能用法、凭据安全与升级/卸载说明请点击跳转：👉 **[使用说明](docs/GUIDE.md)**
 
@@ -32,8 +32,11 @@
 │   ├── ryo-ssh/           # 飞牛 OS / 通用 Linux 服务端入口（Unix Socket / TCP / 健康检查）
 │   └── ryo-ssh-desktop/   # Windows 原生桌面端入口（Wails v2 / WebView2）
 ├── desktop/               # Windows 图标资源与多架构交叉编译脚本（amd64 / arm64）
+├── docker/                # Docker 镜像构建与导出脚本
 ├── docs/                  # 静态主页与使用说明 (GUIDE.md)
 ├── linux/                 # 通用 Linux 多架构单二进制打包脚本
+├── Dockerfile             # 多阶段多架构 Docker 镜像定义
+├── docker-compose.yml     # Docker Compose 一键启动配置
 ├── internal/
 │   ├── auth/              # 飞牛统一网关身份提取
 │   ├── crypto/            # AES-256-GCM / HKDF / Argon2id 加密模块
@@ -55,6 +58,7 @@ go test ./...
 bash fpk/build_fpk.sh        # 打包飞牛 amd64 / arm64 .fpk
 bash desktop/build_windows.sh # 交叉编译 Windows amd64 / arm64 .exe
 bash linux/build_linux.sh    # 交叉编译通用 Linux 多架构 .tar.gz
+docker compose up -d --build # 使用 Docker Compose 本地构建并启动
 ```
 
 打包产物输出至 `dist/`。
