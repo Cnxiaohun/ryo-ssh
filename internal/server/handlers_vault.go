@@ -21,10 +21,19 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request, id auth.Identi
 	if s.version != "" {
 		resp["version"] = s.version
 	}
-	if s.wsBase != "" {
+	if s.wsBase != "" && r.Header.Get(desktopInternalHeader) == "1" {
 		resp["desktop"] = true
 		resp["wsBase"] = s.wsBase
 		resp["wsToken"] = s.wsToken
+		if s.webStatus != nil {
+			webURL, webErr := s.webStatus()
+			if webURL != "" {
+				resp["webUrl"] = webURL
+			}
+			if webErr != "" {
+				resp["webErr"] = webErr
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, resp)
 }
@@ -79,6 +88,25 @@ func (s *Server) handleUpdateSettings(w http.ResponseWriter, r *http.Request, id
 	st, err := s.store.UpdateSettings(id.UserID, req)
 	if err != nil {
 		writeStoreErr(w, err)
+		return
+	}
+	if s.webSync != nil {
+		webURL, webErr := s.webSync(st)
+		writeJSON(w, http.StatusOK, map[string]any{
+			"theme":               st.Theme,
+			"terminalTheme":       st.TerminalTheme,
+			"fontSize":            st.FontSize,
+			"fontFamily":          st.FontFamily,
+			"scrollback":          st.Scrollback,
+			"monitorIntervalSec":  st.MonitorIntervalSec,
+			"strictHostKeyVerify": st.StrictHostKeyVerify,
+			"vaultLockEnabled":    st.VaultLockEnabled,
+			"autoLockMinutes":     st.AutoLockMinutes,
+			"webListenMode":       st.WebListenMode,
+			"webListenPort":       st.WebListenPort,
+			"webUrl":              webURL,
+			"webErr":              webErr,
+		})
 		return
 	}
 	writeJSON(w, http.StatusOK, st)

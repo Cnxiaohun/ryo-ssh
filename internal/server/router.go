@@ -21,6 +21,8 @@ type Server struct {
 	wsBase        string
 	wsToken       string
 	version       string
+	webSync       func(store.UserSettings) (string, string)
+	webStatus     func() (string, string)
 	mux           *http.ServeMux
 	staticHandler http.Handler
 }
@@ -32,6 +34,22 @@ func (s *Server) SetDesktopWS(wsBase, wsToken string) {
 
 func (s *Server) SetVersion(v string) {
 	s.version = strings.TrimSpace(v)
+}
+
+func (s *Server) SetWebListenerHooks(syncFn func(store.UserSettings) (string, string), statusFn func() (string, string)) {
+	s.webSync = syncFn
+	s.webStatus = statusFn
+}
+
+const desktopInternalHeader = "X-Ryo-Wails"
+
+// DesktopAssetHandler marks requests coming through the Wails AssetServer so external HTTP clients cannot spoof desktop mode.
+func (s *Server) DesktopAssetHandler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cloned := r.Clone(r.Context())
+		cloned.Header.Set(desktopInternalHeader, "1")
+		s.serveHTTP(w, cloned, true)
+	})
 }
 
 type contextKey string
@@ -120,6 +138,16 @@ func (s *Server) registerRoutes() {
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.serveHTTP(w, r, false)
+}
+
+func (s *Server) serveHTTP(w http.ResponseWriter, r *http.Request, allowDesktopHeader bool) {
+	if !allowDesktopHeader && r.Header.Get(desktopInternalHeader) != "" {
+		cloned := r.Clone(r.Context())
+		cloned.Header.Del(desktopInternalHeader)
+		r = cloned
+	}
+
 	// Redirect /app/fn-ssh -> /app/fn-ssh/ so relative static assets resolve under /app/fn-ssh/.
 	if s.gatewayPrefix != "" && r.URL.Path == s.gatewayPrefix && r.Method == http.MethodGet {
 		target := s.gatewayPrefix + "/"

@@ -3,8 +3,8 @@ services:
     build:
       context: .
       args:
-        VERSION: "1.0.17"
-    image: ryo-ssh:1.0.17
+        VERSION: "1.0.18"
+    image: ryo-ssh:1.0.18
     container_name: ryo-ssh
     restart: unless-stopped
     ports:

@@ -9,8 +9,10 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -22,7 +24,7 @@ import (
 	"ryo-ssh/internal/store"
 )
 
-var appVersion = "1.0.17"
+var appVersion = "1.0.18"
 
 func main() {
 	var (
@@ -32,6 +34,7 @@ func main() {
 		keyPath        = flag.String("key", "", "Path to master key file (defaults to <data>/master.key)")
 		gatewayPrefix  = flag.String("gateway-prefix", "/app/ryo-ssh", "fnOS unified gateway prefix")
 		allowLocalDev  = flag.Bool("allow-local-dev", false, "Allow local requests without X-Trim-Userid header")
+		openBrowser    = flag.Bool("open", false, "Open web UI in default browser after starting HTTP listener")
 		healthcheck    = flag.String("healthcheck", "", "Probe healthz endpoint on given unix socket path or HTTP URL and exit")
 		probeSocket    = flag.String("probe-socket", "", "Probe whether unix socket is actively accepting connections (0=live, 3=dead)")
 	)
@@ -100,7 +103,14 @@ func main() {
 			log.Fatalf("listen tcp %s: %v", *listenAddr, err)
 		}
 		listeners = append(listeners, tl)
-		log.Printf("ryo-ssh listening on http://%s", *listenAddr)
+		log.Printf("ryo-ssh v%s listening on http://%s", appVersion, tl.Addr().String())
+		if *openBrowser {
+			url := browserURLForListenAddr(tl.Addr().String())
+			go func() {
+				time.Sleep(250 * time.Millisecond)
+				openSystemBrowser(url)
+			}()
+		}
 	}
 
 	errCh := make(chan error, len(listeners))
@@ -154,6 +164,30 @@ func runHealthcheck(target string) int {
 		return 1
 	}
 	return 0
+}
+
+func browserURLForListenAddr(addr string) string {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return "http://" + addr
+	}
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "127.0.0.1"
+	}
+	return fmt.Sprintf("http://%s:%s/", host, port)
+}
+
+func openSystemBrowser(url string) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", url)
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+	default:
+		cmd = exec.Command("xdg-open", url)
+	}
+	_ = cmd.Start()
 }
 
 func runProbeSocket(sock string) int {

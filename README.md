@@ -5,19 +5,20 @@
   <p>
     <a href="https://ryo.hvncloud.com">项目主页</a> ·
     <a href="docs/GUIDE.md">使用说明</a> ·
-    <a href="https://github.com/Cnxiaohun/ryo-ssh/releases">下载安装包 (.fpk / .exe / Linux)</a>
+    <a href="https://github.com/Cnxiaohun/ryo-ssh/releases">下载安装包 (.fpk / .exe / macOS / Linux)</a>
   </p>
 </div>
 
-采用 Go 单二进制与离线内嵌前端构建，无需 Docker 及外部运行时；同时也提供标准 `Dockerfile` 与 `docker-compose.yml`。目前支持 **飞牛 OS（fnOS `amd64` / `arm64`）**、**Windows 桌面端（`amd64` / `arm64`）**、**通用 Linux 独立服务端（`amd64` / `arm64` / `armv7` / `loong64` / `riscv64`）** 与 **Docker**。
+采用 Go 单二进制与离线内嵌前端构建，无需 Docker 及外部运行时；同时也提供标准 `Dockerfile` 与 `docker-compose.yml`。目前支持 **飞牛 OS（fnOS `amd64` / `arm64`）**、**Windows 桌面端（`amd64` / `arm64`）**、**macOS 独立版（Intel `amd64` / M 系列 `arm64`）**、**通用 Linux 独立服务端（`amd64` / `arm64` / `armv7` / `loong64` / `riscv64`）** 与 **Docker**。
 
 > 详细安装、功能用法、凭据安全与升级/卸载说明请点击跳转：👉 **[使用说明](docs/GUIDE.md)**
 
 ## 功能特性
 
-- **多端原生支持（fnOS & Windows & Linux）**：
+- **多端原生支持（fnOS / Windows / macOS / Linux）**：
   - **飞牛 OS**：提供 `amd64`（`x86`）与 `arm64`（`arm`）双架构 `.fpk` 包，以 `iframe` 形式嵌入飞牛桌面；通过 `X-Trim-Userid` 实现多用户数据与会话隔离。
-  - **Windows 桌面端**：基于 Wails v2 + 系统内置 WebView2 构建无边框原生窗口，提供 `amd64` 与 `arm64` 单文件版本，免安装、不写软件注册表，配置与凭据保存在 `%AppData%\ryo-ssh\`。
+  - **Windows 桌面端**：基于 Wails v2 + 系统内置 WebView2 构建无边框原生窗口，提供 `amd64` 与 `arm64` 单文件版本，免安装、不写软件注册表，配置与凭据保存在 `%AppData%\ryo-ssh\`；默认同步开启本机 Web 监听（`127.0.0.1:8822`），可在设置或命令行（`--listen` / `--no-web`）切换仅本机、局域网或关闭。
+  - **macOS 独立版**：提供 Intel（`amd64`）与 Apple Silicon（`arm64`）双架构单二进制包，附带可双击启动并自动打开浏览器的 `Ryo SSH.command`。
   - **通用 Linux 独立版**：不依赖飞牛环境，单二进制可直接运行在各类 Linux 发行版（`amd64` / `arm64` / `armv7` / `loong64` / `riscv64`），开箱监听本地 `127.0.0.1:8822` 提供 Web SSH & SFTP。
 - **凭据加密与复用**：本地 `master.key` + `HKDF-SHA256` 派生分用户密钥，以 `AES-256-GCM` 加密保存密码、SSH 私钥及口令；支持跨主机可复用凭据库、可选 `Argon2id` 主密码锁、跳板机（`ProxyJump`）与 `~/.ssh/config` 导入。
 - **多终端工作区**：离线内嵌 `@xterm/xterm`，支持多标签、单屏/左右/上下/四分屏、多会话同步广播输入、输出搜索（`Ctrl+F`）、64KB 回滚缓冲及断线重连。
@@ -35,6 +36,7 @@
 ├── docker/                # Docker 镜像构建与导出脚本
 ├── docs/                  # 静态主页与使用说明 (GUIDE.md)
 ├── linux/                 # 通用 Linux 多架构单二进制打包脚本
+├── macos/                 # macOS Intel / Apple Silicon 打包脚本
 ├── Dockerfile             # 多阶段多架构 Docker 镜像定义
 ├── docker-compose.yml     # Docker Compose 一键启动配置
 ├── internal/
@@ -58,6 +60,7 @@ go test ./...
 bash fpk/build_fpk.sh        # 打包飞牛 amd64 / arm64 .fpk
 bash desktop/build_windows.sh # 交叉编译 Windows amd64 / arm64 .exe
 bash linux/build_linux.sh    # 交叉编译通用 Linux 多架构 .tar.gz
+bash macos/build_macos.sh    # 交叉编译 macOS Intel / M 系列 .tar.gz
 docker compose up -d --build # 使用 Docker Compose 本地构建并启动
 ```
 

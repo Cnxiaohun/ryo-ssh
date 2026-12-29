@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"embed"
 	"encoding/hex"
+	"flag"
 	"fmt"
 	"io/fs"
 	"log"
@@ -14,6 +15,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/wailsapp/wails/v2"
@@ -35,9 +39,14 @@ var appIcon []byte
 // keep embed import active even if unused
 var _ embed.FS
 
-var appVersion = "1.0.17"
+var appVersion = "1.0.18"
 
 func main() {
+	var (
+		listenFlag = flag.String("listen", "", "Optional HTTP listen address (e.g. 127.0.0.1:8822, 0.0.0.0:8822, or off)")
+		noWeb      = flag.Bool("no-web", false, "Disable the optional HTTP web listener for this run")
+	)
+	flag.Parse()
 	baseDir, err := resolveDesktopDataDir()
 	if err != nil {
 		log.Fatalf("resolve config dir: %v", err)
@@ -93,6 +102,15 @@ func main() {
 		_ = wsHTTP.Serve(ln)
 	}()
 
+	webMgr := newWebListenerManager(srv, strings.TrimSpace(*listenFlag), *noWeb)
+	srv.SetWebListenerHooks(webMgr.ApplySettings, webMgr.Status)
+
+	if _, settings, serr := st.VaultStatus("desktop"); serr == nil {
+		_, _ = webMgr.ApplySettings(settings)
+	} else {
+		_, _ = webMgr.ApplySettings(store.UserSettings{})
+	}
+
 	staticAssets, err := fs.Sub(web.StaticFS, "static")
 	if err != nil {
 		log.Fatalf("static sub fs: %v", err)
@@ -110,7 +128,7 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 9, G: 12, B: 18, A: 255},
 		AssetServer: &assetserver.Options{
 			Assets:  staticAssets,
-			Handler: srv,
+			Handler: srv.DesktopAssetHandler(),
 		},
 		Windows: &windows.Options{
 			WebviewIsTransparent:              false,
@@ -122,12 +140,139 @@ func main() {
 			sm.CloseAll()
 			shutCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 			defer cancel()
+			webMgr.Stop(shutCtx)
 			_ = wsHTTP.Shutdown(shutCtx)
 		},
 	})
 	if err != nil {
 		log.Fatalf("wails run: %v", err)
 	}
+}
+
+type webListenerManager struct {
+	srv      *server.Server
+	cliAddr  string
+	cliNoWeb bool
+
+	mu         sync.Mutex
+	activeAddr string
+	activeURL  string
+	lastErr    string
+	ln         net.Listener
+	httpSrv    *http.Server
+}
+
+func newWebListenerManager(srv *server.Server, cliAddr string, cliNoWeb bool) *webListenerManager {
+	return &webListenerManager{
+		srv:      srv,
+		cliAddr:  cliAddr,
+		cliNoWeb: cliNoWeb,
+	}
+}
+
+func (m *webListenerManager) Status() (string, string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.activeURL, m.lastErr
+}
+
+func (m *webListenerManager) ApplySettings(st store.UserSettings) (string, string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	targetAddr := m.resolveTargetAddrLocked(st)
+	if targetAddr == m.activeAddr && (targetAddr == "" || m.httpSrv != nil) {
+		return m.activeURL, m.lastErr
+	}
+
+	m.stopLocked(context.Background())
+	if targetAddr == "" {
+		m.activeAddr = ""
+		m.activeURL = ""
+		m.lastErr = ""
+		return "", ""
+	}
+
+	ln, err := net.Listen("tcp", targetAddr)
+	if err != nil {
+		m.activeAddr = ""
+		m.activeURL = ""
+		m.lastErr = fmt.Sprintf("Web 监听启动失败 (%s): %v", targetAddr, err)
+		log.Printf("%s", m.lastErr)
+		return "", m.lastErr
+	}
+
+	httpSrv := &http.Server{
+		ReadHeaderTimeout: 15 * time.Second,
+		Handler:           m.srv,
+	}
+	m.ln = ln
+	m.httpSrv = httpSrv
+	m.activeAddr = targetAddr
+	m.activeURL = formatWebURL(ln.Addr().String())
+	m.lastErr = ""
+	log.Printf("ryo-ssh desktop web listener active at %s", m.activeURL)
+
+	go func(srv *http.Server, l net.Listener) {
+		_ = srv.Serve(l)
+	}(httpSrv, ln)
+
+	return m.activeURL, ""
+}
+
+func (m *webListenerManager) Stop(ctx context.Context) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.stopLocked(ctx)
+}
+
+func (m *webListenerManager) stopLocked(ctx context.Context) {
+	if m.httpSrv != nil {
+		shutCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		_ = m.httpSrv.Shutdown(shutCtx)
+		cancel()
+		m.httpSrv = nil
+	}
+	if m.ln != nil {
+		_ = m.ln.Close()
+		m.ln = nil
+	}
+}
+
+func (m *webListenerManager) resolveTargetAddrLocked(st store.UserSettings) string {
+	if m.cliNoWeb || strings.EqualFold(m.cliAddr, "off") || strings.EqualFold(m.cliAddr, "none") {
+		return ""
+	}
+	if m.cliAddr != "" {
+		return m.cliAddr
+	}
+	mode := st.WebListenMode
+	if mode == "" {
+		mode = "local"
+	}
+	if mode == "off" {
+		return ""
+	}
+	port := st.WebListenPort
+	if port <= 0 || port > 65535 {
+		port = 8822
+	}
+	host := "127.0.0.1"
+	if mode == "lan" {
+		host = "0.0.0.0"
+	}
+	return net.JoinHostPort(host, strconv.Itoa(port))
+}
+
+func formatWebURL(addr string) string {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return "http://" + addr + "/"
+	}
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "127.0.0.1"
+	}
+	return fmt.Sprintf("http://%s:%s/", host, port)
 }
 
 func resolveDesktopDataDir() (string, error) {

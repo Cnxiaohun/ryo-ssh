@@ -280,14 +280,19 @@ func TestDesktopWSConfigInMe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv.SetVersion("1.0.17")
+	srv.SetVersion("1.0.18")
 	srv.SetDesktopWS("ws://127.0.0.1:12345/", "tok-abc")
-	ts := httptest.NewServer(srv)
-	defer ts.Close()
+	srv.SetWebListenerHooks(nil, func() (string, string) {
+		return "http://127.0.0.1:8822/", ""
+	})
 
-	res, err := http.Get(ts.URL + "/api/me")
+	// Requests via Wails AssetServer wrapper expose desktop metadata.
+	desktopTS := httptest.NewServer(srv.DesktopAssetHandler())
+	defer desktopTS.Close()
+
+	res, err := http.Get(desktopTS.URL + "/api/me")
 	if err != nil || res.StatusCode != http.StatusOK {
-		t.Fatalf("GET /api/me failed: %v", err)
+		t.Fatalf("GET /api/me (desktop) failed: %v", err)
 	}
 	defer res.Body.Close()
 
@@ -295,8 +300,31 @@ func TestDesktopWSConfigInMe(t *testing.T) {
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
 		t.Fatal(err)
 	}
-	if body["desktop"] != true || body["version"] != "1.0.17" || body["wsBase"] != "ws://127.0.0.1:12345/" || body["wsToken"] != "tok-abc" {
+	if body["desktop"] != true || body["version"] != "1.0.18" || body["wsBase"] != "ws://127.0.0.1:12345/" || body["wsToken"] != "tok-abc" || body["webUrl"] != "http://127.0.0.1:8822/" {
 		t.Fatalf("unexpected /api/me desktop payload: %+v", body)
+	}
+
+	// Direct HTTP clients must never receive desktop=true or wsToken even if spoofing X-Ryo-Wails.
+	webTS := httptest.NewServer(srv)
+	defer webTS.Close()
+
+	req, _ := http.NewRequest(http.MethodGet, webTS.URL+"/api/me", nil)
+	req.Header.Set(desktopInternalHeader, "1")
+	wRes, err := http.DefaultClient.Do(req)
+	if err != nil || wRes.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/me (web) failed: %v", err)
+	}
+	defer wRes.Body.Close()
+
+	var webBody map[string]any
+	if err := json.NewDecoder(wRes.Body).Decode(&webBody); err != nil {
+		t.Fatal(err)
+	}
+	if _, hasDesktop := webBody["desktop"]; hasDesktop {
+		t.Fatalf("external HTTP request leaked desktop payload: %+v", webBody)
+	}
+	if _, hasTok := webBody["wsToken"]; hasTok {
+		t.Fatalf("external HTTP request leaked wsToken: %+v", webBody)
 	}
 }
 

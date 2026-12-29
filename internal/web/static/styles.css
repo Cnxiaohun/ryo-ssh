@@ -112,6 +112,18 @@ html, body {
   display: none;
 }
 
+.desktop-only {
+  display: none;
+}
+
+html[data-desktop="true"] .desktop-only {
+  display: block;
+}
+
+#desktop-web-status {
+  margin-top: 6px;
+}
+
 html[data-desktop="true"] .titlebar {
   padding-right: 0;
 }

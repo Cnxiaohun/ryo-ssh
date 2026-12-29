@@ -3,7 +3,7 @@ set -eu
 
 ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
-VER="${VERSION:-1.0.17}"
+VER="${VERSION:-1.0.18}"
 IMAGE="${IMAGE:-ryo-ssh}"
 PLATFORMS="${PLATFORMS:-linux/amd64,linux/arm64,linux/arm/v7}"
 

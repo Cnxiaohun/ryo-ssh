@@ -252,9 +252,27 @@
     monitorTimer: null,
     renderedLayout: null,
     renderedPaneIds: [],
+    desktop: false,
+    webUrl: '',
+    webErr: '',
     wsBase: '',
     wsToken: '',
   };
+
+  function syncDesktopOpenTabBtn() {
+    const btn = $('#btn-open-tab');
+    if (!btn) return;
+    if (!state.desktop) {
+      btn.classList.remove('hidden');
+      return;
+    }
+    if (state.webUrl) {
+      btn.classList.remove('hidden');
+      btn.title = `在浏览器打开 (${state.webUrl})`;
+    } else {
+      btn.classList.add('hidden');
+    }
+  }
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -319,10 +337,13 @@
       state.user = me.user;
       state.locked = me.locked;
       if (me.desktop) {
+        state.desktop = true;
         state.wsBase = me.wsBase || '';
         state.wsToken = me.wsToken || '';
+        state.webUrl = me.webUrl || '';
+        state.webErr = me.webErr || '';
         document.documentElement.setAttribute('data-desktop', 'true');
-        $('#btn-open-tab').classList.add('hidden');
+        syncDesktopOpenTabBtn();
       }
       state.settings = { ...state.settings, ...me.settings };
       applyThemeAndSettings();
@@ -1510,7 +1531,18 @@
       fetchMetricsNow();
     });
 
-    $('#btn-open-tab').addEventListener('click', () => window.open(window.location.href, '_blank'));
+    $('#btn-open-tab').addEventListener('click', () => {
+      if (state.desktop) {
+        if (!state.webUrl) return;
+        if (window.runtime && typeof window.runtime.BrowserOpenURL === 'function') {
+          window.runtime.BrowserOpenURL(state.webUrl);
+        } else {
+          window.open(state.webUrl, '_blank');
+        }
+        return;
+      }
+      window.open(window.location.href, '_blank');
+    });
 
     // Desktop frameless window controls (Wails runtime)
     const winMin = $('#btn-win-min');
@@ -1830,6 +1862,29 @@
       }
     });
 
+    const syncDesktopWebUI = () => {
+      const modeSel = $('#set-web-listen-mode');
+      const portInput = $('#set-web-listen-port');
+      const statusEl = $('#desktop-web-status');
+      if (modeSel && portInput) {
+        portInput.disabled = modeSel.value === 'off';
+      }
+      if (statusEl) {
+        if (state.webErr) {
+          statusEl.textContent = state.webErr;
+          statusEl.style.color = 'var(--danger)';
+        } else if (state.webUrl) {
+          statusEl.textContent = `当前监听地址：${state.webUrl}`;
+          statusEl.style.color = '';
+        } else {
+          statusEl.textContent = 'Web 访问监听已关闭（仅通过当前桌面窗口使用）。';
+          statusEl.style.color = '';
+        }
+      }
+    };
+    const webModeSel = $('#set-web-listen-mode');
+    if (webModeSel) webModeSel.addEventListener('change', syncDesktopWebUI);
+
     $('#btn-settings').addEventListener('click', () => {
       const f = $('#form-settings');
       f.theme.value = state.settings.theme || 'dark';
@@ -1838,6 +1893,9 @@
       f.scrollback.value = state.settings.scrollback || 5000;
       f.monitorIntervalSec.value = state.settings.monitorIntervalSec ?? 3;
       f.strictHostKeyVerify.checked = !!state.settings.strictHostKeyVerify;
+      if (f.webListenMode) f.webListenMode.value = state.settings.webListenMode || 'local';
+      if (f.webListenPort) f.webListenPort.value = state.settings.webListenPort || 8822;
+      syncDesktopWebUI();
       $('#vault-pass-input').value = '';
       openModal('#modal-settings');
     });
@@ -1846,21 +1904,36 @@
       e.preventDefault();
       const f = e.target;
       try {
+        const payload = {
+          theme: f.theme.value,
+          terminalTheme: f.terminalTheme.value,
+          fontSize: Number(f.fontSize.value) || 14,
+          scrollback: Number(f.scrollback.value) || 5000,
+          monitorIntervalSec: Number(f.monitorIntervalSec.value),
+          strictHostKeyVerify: f.strictHostKeyVerify.checked,
+        };
+        if (state.desktop && f.webListenMode) {
+          payload.webListenMode = f.webListenMode.value;
+          payload.webListenPort = Number(f.webListenPort.value) || 8822;
+        }
         const updated = await api('api/settings', {
           method: 'PUT',
-          body: JSON.stringify({
-            theme: f.theme.value,
-            terminalTheme: f.terminalTheme.value,
-            fontSize: Number(f.fontSize.value) || 14,
-            scrollback: Number(f.scrollback.value) || 5000,
-            monitorIntervalSec: Number(f.monitorIntervalSec.value),
-            strictHostKeyVerify: f.strictHostKeyVerify.checked,
-          }),
+          body: JSON.stringify(payload),
         });
         state.settings = { ...state.settings, ...updated };
+        if (state.desktop) {
+          state.webUrl = updated.webUrl || '';
+          state.webErr = updated.webErr || '';
+          syncDesktopOpenTabBtn();
+          syncDesktopWebUI();
+        }
         applyThemeAndSettings();
         closeAllModals();
-        toast('设置已保存', 'ok');
+        if (updated.webErr) {
+          toast('设置已保存，但 ' + updated.webErr, 'err');
+        } else {
+          toast('设置已保存', 'ok');
+        }
       } catch (err) {
         toast(err.message, 'err');
       }

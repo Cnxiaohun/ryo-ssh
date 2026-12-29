@@ -379,6 +379,12 @@ func (s *Store) UpdateSettings(userID string, in UserSettings) (UserSettings, er
 	if in.AutoLockMinutes >= 1 && in.AutoLockMinutes <= 1440 {
 		v.Settings.AutoLockMinutes = in.AutoLockMinutes
 	}
+	if in.WebListenMode == "local" || in.WebListenMode == "lan" || in.WebListenMode == "off" {
+		v.Settings.WebListenMode = in.WebListenMode
+	}
+	if in.WebListenPort >= 1 && in.WebListenPort <= 65535 {
+		v.Settings.WebListenPort = in.WebListenPort
+	}
 	if err := s.saveLocked(userID, v); err != nil {
 		return UserSettings{}, err
 	}

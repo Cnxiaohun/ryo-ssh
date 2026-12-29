@@ -10,7 +10,7 @@
     }
   </script>
   <link rel="stylesheet" href="./vendor/xterm.css" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.17" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.18" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -106,9 +106,9 @@
       <aside id="sidebar" class="sidebar">
         <div class="sidebar-brand">
           <div class="sb-logo">
-            <img class="sb-icon-img" src="./logo.png?v=1.0.17" alt="Ryo SSH" />
+            <img class="sb-icon-img" src="./logo.png?v=1.0.18" alt="Ryo SSH" />
             <div>
-              <div class="sb-title">Ryo SSH <span id="app-version" class="sb-version">v1.0.17</span></div>
+              <div class="sb-title">Ryo SSH <span id="app-version" class="sb-version">v1.0.18</span></div>
               <div class="sb-user" id="user-badge">ryo.hvncloud.com</div>
             </div>
           </div>
@@ -572,6 +572,23 @@
         <input type="checkbox" name="strictHostKeyVerify" /> 严格校验首次主机指纹（关闭则首次连接自动信任 TOFU）
       </label>
 
+      <div class="desktop-only">
+        <div class="divider"></div>
+        <div class="form-grid">
+          <label>Web 访问监听
+            <select id="set-web-listen-mode" name="webListenMode">
+              <option value="local">仅本机 (127.0.0.1)</option>
+              <option value="lan">局域网 (0.0.0.0，建议启用主密码)</option>
+              <option value="off">关闭（仅桌面窗口）</option>
+            </select>
+          </label>
+          <label>Web 监听端口
+            <input id="set-web-listen-port" name="webListenPort" type="number" min="1" max="65535" value="8822" />
+          </label>
+        </div>
+        <div id="desktop-web-status" class="muted"></div>
+      </div>
+
       <div class="divider"></div>
       <div class="vault-lock-box">
         <div>
@@ -610,6 +627,6 @@
   <script src="./vendor/addon-fit.js"></script>
   <script src="./vendor/addon-search.js"></script>
   <script src="./vendor/addon-web-links.js"></script>
-  <script src="./app.js?v=1.0.17"></script>
+  <script src="./app.js?v=1.0.18"></script>
 </body>
 </html>

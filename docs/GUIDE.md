@@ -20,6 +20,7 @@
 | --- | --- | --- | --- |
 | 飞牛 OS 原生包 | `ryo-ssh-fnos-amd64-<ver>.fpk`<br>`ryo-ssh-fnos-arm64-<ver>.fpk` | `x86_64`、`ARM64` | `/vol1/@appdata/ryo-ssh`<br>`/vol1/@appconf/ryo-ssh` |
 | Windows 桌面端 | `ryo-ssh-windows-amd64-<ver>.exe`<br>`ryo-ssh-windows-arm64-<ver>.exe` | `x64`、`ARM64` | `%AppData%\ryo-ssh\` |
+| macOS 独立版 | `ryo-ssh-darwin-amd64-<ver>.tar.gz`<br>`ryo-ssh-darwin-arm64-<ver>.tar.gz` | Intel (`x86_64`)、M 系列 (`arm64`) | 启动目录下 `./data/`（可用 `--data` 指定） |
 | 通用 Linux 独立版 | `ryo-ssh-linux-<arch>-<ver>.tar.gz` | `amd64`、`arm64`、`armv7`、`loong64`、`riscv64` | 启动目录下 `./data/`（可用 `--data` 指定） |
 | Docker 容器版 | `Dockerfile` / `docker-compose.yml` | `linux/amd64`、`linux/arm64`、`linux/arm/v7` | 容器内 `/data`（建议挂载宿主机 `./data:/data`） |
 
@@ -38,8 +39,17 @@
 1. 下载 `ryo-ssh-windows-amd64-<ver>.exe` 或 `ryo-ssh-windows-arm64-<ver>.exe`。
 2. 双击直接运行（依赖 Windows 10/11 系统内置的 Edge WebView2 运行时）。
 3. 程序为绿色单文件，不写入软件配置注册表项；顶栏支持空白处拖拽窗口、双击切换最大化/还原以及多标签拖拽排序。
+4. **内置 Web 访问监听（默认本机 `127.0.0.1:8822`）**：可在 **设置 → Web 访问监听** 中随时切换「仅本机 (`127.0.0.1`) / 局域网 (`0.0.0.0`) / 关闭」及自定义端口（也可启动时传 `--listen 0.0.0.0:8822` 或 `--no-web`）；开启监听后顶栏右侧可点击按钮直接在浏览器打开，若端口 `8822` 被占用仅跳过 Web 监听，不影响桌面窗口正常使用。
 
-### 3. 通用 Linux 独立版
+### 3. macOS 独立版（Intel & M 系列芯片）
+
+1. 从 [GitHub Releases](https://github.com/Cnxiaohun/ryo-ssh/releases) 下载对应芯片版本：
+   - **Apple Silicon（M1/M2/M3/M4）**：`ryo-ssh-darwin-arm64-<ver>.tar.gz`
+   - **Intel 芯片**：`ryo-ssh-darwin-amd64-<ver>.tar.gz`
+2. 解压后可直接双击目录内的 **`Ryo SSH.command`**（会自动监听 `127.0.0.1:8822` 并打开默认浏览器），或在终端运行 `./ryo-ssh --open`。
+3. 首次运行如遇到 macOS 门禁提示未签名，可在终端对解压目录执行一次 `xattr -dr com.apple.quarantine .` 后再打开。
+
+### 4. 通用 Linux 独立版
 
 解压对应架构压缩包后直接执行：
 
@@ -60,9 +70,10 @@
 | `--data` | `./data` | 加密凭据库与配置文件目录 |
 | `--key` | `<data>/master.key` | 主密钥文件路径 |
 | `--allow-local-dev` | `false`（无参启动时自动开启） | 允许无飞牛网关头 `X-Trim-Userid` 时使用本地身份 |
+| `--open` | `false` | 启动 TCP 监听后自动打开系统默认浏览器 |
 | `--healthcheck` | 空 | 探测指定 Unix Socket 或 HTTP URL（如 `http://127.0.0.1:8822/healthz`） |
 
-### 4. Docker 部署
+### 5. Docker 部署
 
 在仓库根目录直接使用 Docker Compose 启动：
 
@@ -100,15 +111,15 @@ MULTIARCH=1 bash docker/build_docker.sh
 
 - **飞牛 OS**：`/vol1/@appdata/ryo-ssh/`（含 `master.key` 与各 `X-Trim-Userid` 对应的用户目录）
 - **Windows**：`%AppData%\ryo-ssh\`（升级新版本 `.exe` 会自动复用原目录）
-- **Linux / Docker**：`--data` 所指目录（或 Compose 下的 `./data/`）
+- **macOS / Linux / Docker**：`--data` 所指目录（默认 `./data/`，Compose 下为 `./data/`）
 
 ---
 
 ## 四、安全提醒与网络暴露建议
 
 > [!WARNING]
-> **Docker 与 Linux `--allow-local-dev` 模式没有独立登录页面。**
-> 飞牛 OS 版本通过飞牛统一网关与 `X-Trim-Userid` 完成身份校验并隔离各飞牛用户；而 Docker 容器和 Linux `--listen 0.0.0.0:8822 --allow-local-dev` 会直接信任接入请求为本地单用户。
+> **Docker、通用版 `--allow-local-dev` 及 Windows 桌面开启「局域网 (`0.0.0.0`)」模式没有独立登录页面。**
+> 飞牛 OS 版本通过飞牛统一网关与 `X-Trim-Userid` 完成身份校验并隔离各飞牛用户；而 Docker、Linux/macOS `--listen 0.0.0.0:8822 --allow-local-dev` 以及 Windows 桌面端切换为「局域网 (`0.0.0.0`)」监听后，会直接信任接入请求为本地单用户。
 
 在非纯本机回环（`127.0.0.1`）环境下部署时，请遵守以下原则：
 
