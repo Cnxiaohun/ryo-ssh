@@ -22,16 +22,27 @@ Built with a single Go binary and an offline embedded frontend—no external run
 
 ## Features
 
-- **Cross-Platform Support (fnOS / Windows / macOS / Linux / Docker)**:
-  - **fnOS**: Standard `.fpk` packages for `amd64` (`x86`) and `arm64` (`arm`), embedded into the fnOS desktop via `iframe`, with per-user data and session isolation through `X-Trim-Userid`.
-  - **Windows Desktop**: Frameless native window powered by Wails v2 + system WebView2 (`amd64` & `arm64`), single-file portable executable with zero software registry config, storing data locally in `%AppData%\ryo-ssh\`. Also enables a local Web listener (`127.0.0.1:8822`) by default, configurable in Settings or via `--listen` / `--no-web` (`local`, `lan`, or `off`).
-  - **macOS Standalone**: Prebuilt single-binary archives for Intel (`amd64`) and Apple Silicon (`arm64`), bundled with a double-clickable `Ryo SSH.command` launcher that auto-opens the browser.
-  - **Generic Linux Standalone**: Standalone single binary for `amd64`, `arm64`, `armv7`, `loong64`, and `riscv64`—listens on `127.0.0.1:8822` out of the box without requiring fnOS.
-- **Encrypted Vault & OpenSSH Import/Export**: Local `master.key` + `HKDF-SHA256` per-user key derivation with `AES-256-GCM` encryption for passwords, SSH private keys, and passphrases. Supports reusable credentials, optional `Argon2id` master-password lock, `ProxyJump` bastion chaining, and batch `~/.ssh/config` import & sanitized export.
-- **Multi-Terminal Workspace**: Offline embedded `@xterm/xterm` with drag-to-reorder top tabs, `1x1` / `1x2` / `2x1` / `2x2` split layouts, multi-session broadcast input, terminal search (`Ctrl+F`), 64 KB scrollback buffer, and reconnect.
-- **SFTP & Online Editor**: Built-in remote file browser supporting directory navigation, drag-and-drop upload, download, mkdir/rename/delete, and inline editing for text files up to 2 MB.
-- **Agentless Monitoring & Snippets**: Reuses the active SSH connection to collect CPU, memory, disk, network throughput, load average, and latency; includes categorized command snippets with `{{param}}` prompts.
-- **Themes & Icons**: 18 built-in OS/infrastructure host icons, light/dark UI themes, 9 terminal color schemes, and a touch virtual keybar for mobile viewports.
+### Platform Coverage
+
+| Platform | Package & Notes |
+| --- | --- |
+| **fnOS** | Native `.fpk` packages (`amd64` / `arm64`) integrated into the fnOS desktop, with isolated storage and sessions per fnOS account |
+| **Windows Desktop** | Frameless portable `.exe` (`x64` / `ARM64`) powered by system WebView2, with optional local or LAN Web access |
+| **macOS** | Standalone archives for Intel and Apple Silicon, bundled with `Ryo SSH.command` for one-click launch |
+| **Linux & Docker** | Single binaries for `amd64` / `arm64` / `armv7` / `loong64` / `riscv64`, plus a ready-to-run `docker compose` setup |
+
+### Workspace & Everyday Tools
+
+- **Tabs & Split Panes**: Drag to reorder terminal tabs, switch between `1x1`, `1x2`, `2x1`, and `2x2` split views, search output, or broadcast input across selected sessions.
+- **Built-in SFTP**: Browse remote directories right in the sidebar, drag-and-drop upload, download, rename, and edit small config files inline.
+- **Adaptive Status Bar**: Samples host metrics over the existing SSH connection—temperature sensors and NVIDIA/DRM GPUs show up automatically when detected, and stay hidden when unavailable.
+- **Command Snippets**: Organize reusable commands by category with `{{param}}` prompts before execution.
+
+### Security & Customization
+
+- **Encrypted Credential Vault**: Passwords, private keys, passphrases, and `ProxyJump` settings are encrypted on disk with `AES-256-GCM`, with an optional `Argon2id` master-password lock.
+- **OpenSSH Compatibility**: Import existing entries from `~/.ssh/config`, or export sanitized connection profiles for standard SSH clients.
+- **Themes, Icons & Language**: Includes 18 host icons, light/dark themes, 9 terminal color schemes, a mobile touch keybar, automatic Chinese/English UI switching, and GitHub update notifications.
 
 ## Repository Layout
 
