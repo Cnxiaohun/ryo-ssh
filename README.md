@@ -5,7 +5,8 @@
   <p>
     <a href="https://ryo.hvncloud.com">项目主页</a> ·
     <a href="docs/GUIDE.md">使用说明</a> ·
-    <a href="https://github.com/Cnxiaohun/ryo-ssh/releases">下载发布包 (fnOS / Windows / macOS / Linux)</a>
+    <a href="https://github.com/Cnxiaohun/ryo-ssh/releases">下载发布包 (fnOS / Windows / macOS / Linux)</a> ·
+    <a href="README.en.md">English</a>
   </p>
 </div>
 
