@@ -51,7 +51,14 @@ build_fpk_arch() {
     fi
 
     rm -f "$DIST_DIR/ryo-ssh.fpk"
-    fnpack build -d "$STAGE_APP"
+    if [ -n "${FNOS_KEY:-}" ] && [ -n "${FNOS_CERT:-}" ]; then
+        fnpack build -d "$STAGE_APP" --key "$FNOS_KEY" --cert "$FNOS_CERT"
+    elif ! fnpack cert status 2>&1 | grep -Eq "not configured|missing"; then
+        fnpack build -d "$STAGE_APP"
+    else
+        echo "WARNING: fnpack developer cert not configured; building unsigned local debug .fpk"
+        fnpack build --nosign -d "$STAGE_APP"
+    fi
     if [ -f "$DIST_DIR/ryo-ssh.fpk" ]; then
         mv "$DIST_DIR/ryo-ssh.fpk" "$DIST_DIR/ryo-ssh-fnos-${OUT_ARCH}-${VER}.fpk"
     fi

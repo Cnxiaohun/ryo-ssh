@@ -1,11 +1,13 @@
 appname                    = ryo-ssh
 version                    = 1.0.19
 display_name               = Ryo SSH
-desc                       = Web SSH 与 SFTP 客户端，支持保存会话账号、密码、私钥及跳板机配置。
+desc                       = Web SSH 与 SFTP 客户端，支持凭据加密保存、多标签分屏、文件管理与主机监控。
 platform                   = x86
 source                     = thirdparty
 maintainer                 = cnxiaohun
+maintainer_url             = https://ryo.hvncloud.com
 distributor                = cnxiaohun
+distributor_url            = https://github.com/Cnxiaohun/ryo-ssh
 os_min_version             = 1.1.0
 desktop_uidir              = ui
 desktop_applaunchname      = ryo-ssh.Application
