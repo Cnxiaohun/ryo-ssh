@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ryo SSH — 跨平台轻量级 Web SSH &amp; SFTP 客户端</title>
-  <meta name="description" content="面向飞牛 OS（fnOS）、Windows、macOS、Linux 与 Docker 的跨平台轻量级 Web SSH &amp; SFTP 客户端，Go 单二进制构建，支持凭据加密保存、多标签拖拽与分屏、SFTP、OpenSSH Config 导入导出及无 Agent 监控。" />
+  <meta name="description" content="面向飞牛 OS（fnOS）、Windows、macOS、Linux 与 Docker 的跨平台轻量级 Web SSH &amp; SFTP 客户端，Go 单二进制构建，支持端到端加密凭据库、分屏广播、SFTP、OpenSSH Config 导入导出及自适应硬件监控。" />
   <link rel="icon" type="image/png" href="./logo.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -14,15 +14,21 @@
       <a class="brand" href="#">
         <img src="./logo.png" alt="Ryo SSH" class="brand-logo" />
         <div>
-          <div class="brand-name">Ryo SSH</div>
+          <div class="brand-name">Ryo SSH <span class="ver-pill">v1.0.19</span></div>
           <div class="brand-domain">ryo.hvncloud.com</div>
         </div>
       </a>
       <nav class="nav-links">
-        <a href="#features">功能</a>
+        <a href="#preview">界面预览</a>
+        <a href="#features">核心特性</a>
+        <a href="#platforms">多端支持</a>
         <a href="#install">安装</a>
         <a href="https://github.com/Cnxiaohun/ryo-ssh/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">使用说明</a>
         <a href="https://github.com/Cnxiaohun/ryo-ssh" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="切换深浅主题" title="切换深浅主题">
+          <svg class="ico-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg class="ico-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
         <a class="btn-sm" href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">下载发布包</a>
       </nav>
     </div>
@@ -30,87 +36,44 @@
 
   <main>
     <!-- Hero -->
-    <section class="hero">
+    <section id="preview" class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
       <div class="container hero-inner">
-        <img src="./logo.png" alt="Ryo SSH" class="hero-icon" />
-        <h1>Ryo SSH</h1>
+        <div class="hero-badge">
+          <span class="badge-dot"></span>
+          <span>v1.0.19 · 自适应温度/GPU 监控 &amp; 中英文双语</span>
+        </div>
+        <div class="hero-brand-row">
+          <img src="./logo.png" alt="Ryo SSH" class="hero-icon" />
+          <h1>Ryo SSH</h1>
+        </div>
         <p class="hero-sub">
           面向飞牛 OS（fnOS）、Windows、macOS、Linux 与 Docker 的轻量级 Web SSH &amp; SFTP 客户端。<br />
-          Go 单二进制 + 离线内嵌前端构建，免外部运行时；提供飞牛原生应用、无边框桌面端及跨架构独立服务端。
+          Go 单二进制 + 离线内嵌前端构建，免外部运行时；兼具飞牛桌面原生集成、无边框桌面端与加密凭据库。
         </p>
         <div class="hero-actions">
           <a class="btn-primary" href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">下载全平台版本</a>
-          <a class="btn-ghost" href="https://github.com/Cnxiaohun/ryo-ssh/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">使用说明</a>
+          <a class="btn-ghost" href="https://github.com/Cnxiaohun/ryo-ssh/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">查看使用说明</a>
           <a class="btn-ghost" href="https://github.com/Cnxiaohun/ryo-ssh" target="_blank" rel="noopener">GitHub 源码</a>
         </div>
         <div class="spec-pills">
           <span>Go 单二进制</span>
           <span>fnOS / Win / macOS / Linux / Docker</span>
-          <span>AES-256-GCM 凭据库</span>
+          <span>AES-256-GCM + Argon2id</span>
           <span>OpenSSH 导入/导出</span>
           <span>GPL-3.0 开源</span>
         </div>
 
-        <!-- Static UI Preview Mockup -->
-        <div class="preview-window" aria-label="界面预览">
-          <div class="pw-titlebar">
-            <div class="pw-tabs">
-              <span class="pw-tab">主机</span>
-              <span class="pw-tab active"><i class="dot"></i> FNOS (127.0.0.1)</span>
-              <span class="pw-tab"><i class="dot"></i> Ningbo (110.42.44.59)</span>
-            </div>
-            <div class="pw-actions">
-              <span class="pw-pill green">快速连接</span>
-              <span class="pw-pill">广播</span>
-              <span class="pw-pill">文件</span>
-              <span class="pw-pill">命令</span>
-            </div>
+        <!-- Interactive Real UI Showcase -->
+        <div class="showcase">
+          <div class="showcase-tabs" role="tablist" aria-label="界面预览切换">
+            <button class="sc-tab active" type="button" data-src="./preview-light-workspace.png" data-alt="Ryo SSH 浅色分屏终端与 SFTP 预览">浅色 · 分屏与 SFTP</button>
+            <button class="sc-tab" type="button" data-src="./preview-light-home.png" data-alt="Ryo SSH 浅色主机总览与快速直连预览">浅色 · 主机总览</button>
+            <button class="sc-tab" type="button" data-src="./preview-dark-workspace.png" data-alt="Ryo SSH 深色终端与 GPU/温度监控预览">深色 · GPU/温度监控</button>
+            <button class="sc-tab" type="button" data-src="./preview-dark-home.png" data-alt="Ryo SSH 深色凭据库与主机卡片预览">深色 · 凭据库</button>
           </div>
-          <div class="pw-body">
-            <aside class="pw-sidebar">
-              <div class="pw-sb-head">
-                <img src="./logo.png" alt="" />
-                <div>
-                  <div class="pw-sb-title">Ryo SSH</div>
-                  <div class="pw-sb-dom">ryo.hvncloud.com</div>
-                </div>
-              </div>
-              <div class="pw-host active">
-                <span class="pw-badge green">NAS</span>
-                <div>
-                  <div class="pw-h-name">FNOS</div>
-                  <div class="pw-h-sub">cnxiaohun@127.0.0.1:22</div>
-                </div>
-              </div>
-              <div class="pw-host">
-                <span class="pw-badge orange">UBT</span>
-                <div>
-                  <div class="pw-h-name">Ningbo</div>
-                  <div class="pw-h-sub">root@110.42.44.59:22</div>
-                </div>
-              </div>
-              <div class="pw-host">
-                <span class="pw-badge red">RHEL</span>
-                <div>
-                  <div class="pw-h-name">Prod-Node</div>
-                  <div class="pw-h-sub">ops@10.0.1.50:2222</div>
-                </div>
-              </div>
-            </aside>
-            <div class="pw-term">
-              <div class="pw-monitor">
-                <span><b>CPU</b> 4.2%</span>
-                <span><b>MEM</b> 1.8G/16G</span>
-                <span><b>DISK</b> 41%</span>
-                <span><b>NET</b> ↓12.4K/s ↑3.1K/s</span>
-                <span class="pw-lat">2 ms</span>
-              </div>
-              <pre class="pw-code"><span class="c-green">cnxiaohun@fnos</span>:<span class="c-blue">~</span>$ uname -a
-Linux fnos 6.18.18-trim #1 SMP x86_64 GNU/Linux
-<span class="c-green">cnxiaohun@fnos</span>:<span class="c-blue">~</span>$ systemctl status ryo-ssh
-● ryo-ssh.service - active (running) · unix:/vol1/@appcenter/ryo-ssh/app.sock
-<span class="c-green">cnxiaohun@fnos</span>:<span class="c-blue">~</span>$ <span class="cursor"></span></pre>
-            </div>
+          <div class="showcase-stage">
+            <img id="showcase-img" src="./preview-light-workspace.png" alt="Ryo SSH 浅色分屏终端与 SFTP 预览" />
           </div>
         </div>
       </div>
@@ -119,60 +82,116 @@ Linux fnos 6.18.18-trim #1 SMP x86_64 GNU/Linux
     <!-- Features -->
     <section id="features" class="section">
       <div class="container">
-        <h2>核心特性</h2>
+        <div class="section-head">
+          <h2>核心特性</h2>
+          <p>无外部依赖，一套代码兼顾 NAS 桌面集成、本地原生窗口与自托管 Web 访问。</p>
+        </div>
         <div class="grid">
           <div class="card">
-            <h3>多平台与多架构支持</h3>
-            <p>提供飞牛 <code>.fpk</code>（<code>amd64</code> / <code>arm64</code>）、Windows 无边框桌面（<code>x64</code> / <code>ARM64</code>，可选本机/局域网 Web 监听）、macOS（Intel / M 系列）、Linux 5 架构单二进制与 Docker Compose。</p>
+            <div class="card-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </div>
+            <h3>多平台与多架构原生支持</h3>
+            <p>提供飞牛 <code>.fpk</code>（<code>amd64</code> / <code>arm64</code>）、Windows 无边框桌面（<code>x64</code> / <code>ARM64</code>，可选本机/局域网 Web 监听）、macOS（Intel / Apple Silicon）、Linux 5 架构单二进制及 Docker。</p>
           </div>
           <div class="card">
-            <h3>凭据库与 OpenSSH 导入/导出</h3>
-            <p>以 <code>HKDF-SHA256</code> + <code>AES-256-GCM</code> 加密保存密码、私钥与跳板机，支持可选 <code>Argon2id</code> 主密码锁，并支持 <code>~/.ssh/config</code> 批量导入与脱敏导出。</p>
+            <div class="card-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>凭据库加密与 OpenSSH 互通</h3>
+            <p>本地 <code>HKDF-SHA256</code> + <code>AES-256-GCM</code> 加密保存密码、私钥与跳板机，支持可选 <code>Argon2id</code> 主密码锁，并支持 <code>~/.ssh/config</code> 批量导入与脱敏导出。</p>
           </div>
           <div class="card">
-            <h3>多标签拖拽分屏与命令广播</h3>
-            <p>内置离线 <code>xterm.js</code>，支持顶部标签拖拽排序、单屏/左右/上下/四分屏与多会话同步广播输入，并保留 64KB 断线重连缓冲。</p>
+            <div class="card-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/><path d="M3 12h18"/></svg>
+            </div>
+            <h3>多标签拖拽分屏与广播</h3>
+            <p>离线内嵌 <code>xterm.js</code>，支持顶部标签拖拽排序、<code>1x1</code> / <code>1x2</code> / <code>2x1</code> / <code>2x2</code> 分屏视图、终端输出搜索与多会话同步广播输入。</p>
           </div>
           <div class="card">
-            <h3>SFTP 文件管理与在线编辑</h3>
-            <p>侧栏内置 SFTP 浏览器，支持目录跳转、多文件拖拽上传、下载、新建/重命名/删除，以及 2MB 以内配置文件在线编辑保存。</p>
+            <div class="card-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+            </div>
+            <h3>SFTP 文件管理与快捷命令</h3>
+            <p>侧栏支持目录浏览、拖拽上传、下载、新建重命名以及小型配置文件在线编辑；快捷命令支持分类整理与 <code>{{变量}}</code> 动态填参。</p>
           </div>
           <div class="card">
-            <h3>无 Agent 监控 &amp; 快捷命令</h3>
-            <p>复用当前 SSH 连接低频采集 CPU、内存、磁盘、网速、负载与延迟；支持分类快捷命令和 <code>{{参数}}</code> 动态填参。</p>
+            <div class="card-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </div>
+            <h3>自适应硬件状态监控</h3>
+            <p>复用当前 SSH 连接采集 CPU、内存、磁盘、网速、负载与延迟；检测到温度传感器、NVIDIA/DRM GPU 或 Swap 时自动显示，无则隐藏。</p>
           </div>
           <div class="card">
-            <h3>系统图标包与多主题</h3>
-            <p>内置 18 种 Linux 发行版与基础设施图标（Linux、Ubuntu、Debian、Red Hat、Fedora、飞牛/NAS、Docker 等），支持深浅主题与 9 套终端配色。</p>
+            <div class="card-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </div>
+            <h3>双语界面、图标包与更新提醒</h3>
+            <p>内置 18 种 OS 与基础设施图标、深浅主题与 9 套终端配色；支持中文/英文界面自动跟随切换，并自动检测 GitHub 最新发行版。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Platforms -->
+    <section id="platforms" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>全平台包与架构</h2>
+          <p>所有预编译安装包均在 <a href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">GitHub Releases</a> 同步发布。</p>
+        </div>
+        <div class="plat-grid">
+          <div class="plat-card">
+            <div class="plat-tag">飞牛 OS (fnOS)</div>
+            <div class="plat-arch"><code>amd64 (x86)</code> · <code>arm64 (arm)</code></div>
+            <p>原生 <code>.fpk</code> 安装包，直接嵌入飞牛桌面，按飞牛账号隔离配置与在线会话。</p>
+          </div>
+          <div class="plat-card">
+            <div class="plat-tag">Windows 桌面端</div>
+            <div class="plat-arch"><code>x64</code> · <code>ARM64</code></div>
+            <p>绿色单文件 <code>.exe</code>（WebView2），免安装不写软件注册表，支持可选本机/局域网 Web 监听。</p>
+          </div>
+          <div class="plat-card">
+            <div class="plat-tag">macOS 独立版</div>
+            <div class="plat-arch"><code>Intel (amd64)</code> · <code>Apple Silicon (arm64)</code></div>
+            <p>独立 <code>.tar.gz</code> 压缩包，内置 <code>Ryo SSH.command</code>，双击即可启动并打开浏览器。</p>
+          </div>
+          <div class="plat-card">
+            <div class="plat-tag">Linux &amp; Docker</div>
+            <div class="plat-arch"><code>amd64</code> / <code>arm64</code> / <code>armv7</code> / <code>loong64</code> / <code>riscv64</code></div>
+            <p>跨架构静态单文件二进制与 <code>docker compose</code> 部署，默认监听本机端口 <code>8822</code>。</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- Install -->
-    <section id="install" class="section section-alt">
+    <section id="install" class="section">
       <div class="container">
-        <h2>安装与升级</h2>
+        <div class="section-head">
+          <h2>安装与升级</h2>
+          <p>极简部署流程，覆盖升级不丢配置。</p>
+        </div>
         <div class="steps">
           <div class="step">
             <span class="step-num">01</span>
             <div>
-              <h4>下载安装包</h4>
-              <p>从 <a href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">GitHub Releases</a> 下载飞牛 <code>ryo-ssh-fnos-{amd64,arm64}-&lt;version&gt;.fpk</code>、Windows <code>ryo-ssh-windows-{amd64,arm64}-&lt;version&gt;.exe</code>、macOS <code>ryo-ssh-darwin-{amd64,arm64}-&lt;version&gt;.tar.gz</code> 或通用 Linux <code>.tar.gz</code>。</p>
+              <h4>获取安装包</h4>
+              <p>从 <a href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">GitHub Releases</a> 下载对应架构的 <code>.fpk</code>、<code>.exe</code> 或 <code>.tar.gz</code>，或通过飞牛应用中心获取官方上架版本。</p>
             </div>
           </div>
           <div class="step">
             <span class="step-num">02</span>
             <div>
-              <h4>安装与运行</h4>
-              <p>飞牛端通过 <strong>应用中心 → 手动安装</strong> 上传 <code>.fpk</code>；Windows 端双击 <code>.exe</code> 即可使用；macOS / Linux 解压运行 <code>./ryo-ssh --open</code>（或双击 <code>Ryo SSH.command</code>）；Docker 执行 <code>docker compose up -d --build</code>。</p>
+              <h4>安装与启动</h4>
+              <p>飞牛端在 <strong>应用中心 → 手动安装</strong> 上传 <code>.fpk</code>；Windows 双击 <code>.exe</code>；macOS/Linux 解压运行 <code>./ryo-ssh --open</code>；Docker 执行 <code>docker compose up -d --build</code>。</p>
             </div>
           </div>
           <div class="step">
             <span class="step-num">03</span>
             <div>
-              <h4>升级、备份与安全建议</h4>
-              <p>飞牛端支持直接覆盖升级保留配置；局域网或 Docker 暴露服务时请前置网关/反代鉴权并启用 <code>Argon2id</code> 主密码锁（详见使用说明）。</p>
+              <h4>升级与安全建议</h4>
+              <p>飞牛端直接覆盖安装即可保留配置与凭据；若开启局域网或容器暴露，请前置网关/反代鉴权并启用 <code>Argon2id</code> 主密码锁（详见使用说明）。</p>
             </div>
           </div>
         </div>
@@ -182,7 +201,11 @@ Linux fnos 6.18.18-trim #1 SMP x86_64 GNU/Linux
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>Ryo SSH · <code>ryo.hvncloud.com</code> · GPL-3.0 License</span>
+      <div class="footer-meta">
+        <span>Ryo SSH · <code>ryo.hvncloud.com</code> · GPL-3.0 License</span>
+        <span class="icp-sep">·</span>
+        <a class="icp-link" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鄂ICP备19025564号-1</a>
+      </div>
       <div class="footer-links">
         <a href="https://github.com/Cnxiaohun/ryo-ssh/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">使用说明</a>
         <a href="https://github.com/Cnxiaohun/ryo-ssh/releases" target="_blank" rel="noopener">Releases</a>
@@ -190,5 +213,36 @@ Linux fnos 6.18.18-trim #1 SMP x86_64 GNU/Linux
       </div>
     </div>
   </footer>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const saved = localStorage.getItem('ryo_site_theme');
+      if (saved === 'light' || saved === 'dark') {
+        root.setAttribute('data-theme', saved);
+      }
+      const themeBtn = document.getElementById('theme-toggle');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const cur = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+          const next = cur === 'light' ? 'dark' : 'light';
+          root.setAttribute('data-theme', next);
+          try { localStorage.setItem('ryo_site_theme', next); } catch (_) {}
+        });
+      }
+      const tabs = document.querySelectorAll('.sc-tab');
+      const img = document.getElementById('showcase-img');
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((x) => x.classList.remove('active'));
+          tab.classList.add('active');
+          if (img) {
+            img.src = tab.dataset.src;
+            img.alt = tab.dataset.alt || 'Ryo SSH 界面预览';
+          }
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
