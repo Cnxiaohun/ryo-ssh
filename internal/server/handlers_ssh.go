@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"ryo-ssh/internal/auth"
+	"ryo-ssh/internal/edition"
 	"ryo-ssh/internal/sshmgr"
 	"ryo-ssh/internal/store"
 	"github.com/gorilla/websocket"
@@ -42,6 +43,29 @@ func (s *Server) handleOpenSession(w http.ResponseWriter, r *http.Request, id au
 
 	var resolved *store.ResolvedAuth
 	var err error
+	runtimeSecret := req.RuntimeSecret
+
+	if edition.StoreRestricted {
+		if req.QuickHost != nil {
+			if req.QuickHost.PrivateKey != "" || req.QuickHost.Passphrase != "" || req.QuickHost.AuthType == store.AuthPrivateKey {
+				writeError(w, http.StatusForbidden, "SSH private key authentication is disabled in fnOS App Center edition")
+				return
+			}
+			if runtimeSecret == "" {
+				runtimeSecret = req.QuickHost.Password
+			}
+			req.QuickHost.Password = ""
+			req.QuickHost.PrivateKey = ""
+			req.QuickHost.Passphrase = ""
+			req.QuickHost.CredentialID = ""
+			req.QuickHost.JumpHostID = ""
+			req.QuickHost.AuthType = store.AuthInteractive
+		}
+		if runtimeSecret == "" {
+			writeError(w, http.StatusBadRequest, "SSH password is required for each connection")
+			return
+		}
+	}
 
 	if req.HostID != "" {
 		resolved, err = s.store.ResolveHostAuth(id.UserID, req.HostID)
@@ -94,7 +118,7 @@ func (s *Server) handleOpenSession(w http.ResponseWriter, r *http.Request, id au
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
 
-	sess, err := s.sessions.OpenSession(ctx, s.store, id.UserID, resolved, req.RuntimeSecret, req.Cols, req.Rows)
+	sess, err := s.sessions.OpenSession(ctx, s.store, id.UserID, resolved, runtimeSecret, req.Cols, req.Rows)
 	if err != nil {
 		writeError(w, http.StatusBadGateway, "SSH 连接失败: "+err.Error())
 		return

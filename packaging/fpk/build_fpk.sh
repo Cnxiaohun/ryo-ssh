@@ -6,7 +6,8 @@ APP_SRC="$ROOT_DIR/packaging/fpk/ryo-ssh"
 DIST_DIR="$ROOT_DIR/dist"
 GO_BIN="${GO_BIN:-/tmp/go-sdk/go/bin/go}"
 SRC_ICON="$ROOT_DIR/packaging/source_icon.png"
-VER="${VERSION:-1.0.19}"
+VER="${VERSION:-1.0.20}"
+FNOS_STORE="${FNOS_STORE:-1}"
 
 mkdir -p "$APP_SRC/app/bin" "$APP_SRC/app/ui/images" "$DIST_DIR"
 
@@ -38,10 +39,15 @@ build_fpk_arch() {
     rm -rf "$STAGE_APP"
     cp -a "$APP_SRC" "$STAGE_APP"
     sed -i "s/^platform[[:space:]]*=.*/platform                   = ${FNOS_PLATFORM}/" "$STAGE_APP/manifest"
+    sed -i "s/^version[[:space:]]*=.*/version                    = ${VER}/" "$STAGE_APP/manifest"
 
-    echo "==> Building Go binary (linux/${GOARCH}, CGO_ENABLED=0)..."
+    echo "==> Building Go binary (linux/${GOARCH}, CGO_ENABLED=0, fnos_store=${FNOS_STORE})..."
+    local BUILD_TAGS=""
+    if [ "$FNOS_STORE" = "1" ]; then
+        BUILD_TAGS="-tags fnos_store"
+    fi
     (cd "$ROOT_DIR" && CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" GOPATH="${GOPATH:-/tmp/gopath}" GOCACHE="${GOCACHE:-/tmp/gocache}" \
-        "$GO_BIN" build -trimpath -ldflags="-s -w -X main.appVersion=${VER}" -o "$STAGE_APP/app/bin/ryo-ssh" ./cmd/ryo-ssh)
+        "$GO_BIN" build $BUILD_TAGS -trimpath -ldflags="-s -w -X main.appVersion=${VER}" -o "$STAGE_APP/app/bin/ryo-ssh" ./cmd/ryo-ssh)
     chmod +x "$STAGE_APP/app/bin/ryo-ssh"
     chmod +x "$STAGE_APP/cmd/"*
 

@@ -260,6 +260,8 @@
     renderedLayout: null,
     renderedPaneIds: [],
     desktop: false,
+    storeEdition: false,
+    pendingConnect: null,
     version: '',
     updateInfo: null,
     webUrl: '',
@@ -363,7 +365,21 @@
     if (sftpBox && !state.focusedSessionId) {
       sftpBox.innerHTML = `<div class="empty-hint">${escHtml(t('sftp.noSession'))}</div>`;
     }
+    syncStoreEditionUI();
     syncUpdateUI();
+  }
+
+  function syncStoreEditionUI() {
+    if (!state.storeEdition) return;
+    const quickPwd = $('#form-quick [name="password"]');
+    if (quickPwd) {
+      quickPwd.placeholder = t('modal.quick.passwordStorePlaceholder');
+      quickPwd.required = true;
+    }
+    const quickSaveLbl = $('#quick-save-host-label');
+    if (quickSaveLbl) {
+      quickSaveLbl.textContent = t('modal.quick.saveHostStore');
+    }
   }
 
   function syncUpdateUI() {
@@ -449,6 +465,11 @@
       state.locked = me.locked;
       state.settings = { ...state.settings, ...me.settings };
       I18N.setLang(state.settings.language || 'auto');
+      if (me.storeEdition) {
+        state.storeEdition = true;
+        state.locked = false;
+        document.documentElement.setAttribute('data-store-edition', 'true');
+      }
       if (me.desktop) {
         state.desktop = true;
         state.wsBase = me.wsBase || '';
@@ -510,7 +531,7 @@
   async function refreshVaultData() {
     const [hRes, cRes, sRes] = await Promise.all([
       api('api/hosts'),
-      api('api/credentials'),
+      state.storeEdition ? Promise.resolve({ credentials: [] }) : api('api/credentials'),
       api('api/snippets'),
     ]);
     state.hosts = hRes.hosts || [];
@@ -536,7 +557,8 @@
 
   function hostAuthMeta(h) {
     let auth = { cls: '', icon: SVG.server, label: t('host.authPassword') };
-    if (h.credentialId) auth = { cls: 'vault', icon: SVG.key, label: t('host.authVault') };
+    if (state.storeEdition) auth = { cls: 'ask', icon: SVG.lock, label: t('host.authStore') };
+    else if (h.credentialId) auth = { cls: 'vault', icon: SVG.key, label: t('host.authVault') };
     else if (h.authType === 'key') auth = { cls: 'key', icon: SVG.key, label: t('host.authKey') };
     else if (h.authType === 'interactive') auth = { cls: 'ask', icon: SVG.lock, label: t('host.authInteractive') };
 
@@ -765,14 +787,22 @@
     });
   }
 
+  function promptConnectPassword(target, onSubmit) {
+    state.pendingConnect = onSubmit;
+    $('#connect-pass-hint').textContent = t('modal.connectPass.hint', { target });
+    const inp = $('#connect-pass-input');
+    inp.value = '';
+    openModal('#modal-connect-pass');
+    setTimeout(() => inp.focus(), 40);
+  }
+
   async function connectSavedHost(h) {
-    let runtimeSecret = '';
-    if (h.authType === 'interactive' && !h.credentialId) {
-      const p = window.prompt(t('session.promptPassword', { user: h.username, host: h.host }));
-      if (p === null) return;
-      runtimeSecret = p;
+    if (state.storeEdition || (h.authType === 'interactive' && !h.credentialId)) {
+      const target = `${h.username || 'root'}@${h.host}:${h.port || 22}`;
+      promptConnectPassword(target, (runtimeSecret) => openSession({ hostId: h.id, runtimeSecret }));
+      return;
     }
-    await openSession({ hostId: h.id, runtimeSecret });
+    await openSession({ hostId: h.id, runtimeSecret: '' });
   }
 
   async function openSession(payload) {
@@ -782,7 +812,10 @@
         method: 'POST',
         body: JSON.stringify({ ...payload, cols: 120, rows: 32 }),
       });
-      attachSessionUI(info, payload);
+      const safePayload = state.storeEdition
+        ? (payload.quickHost ? { quickHost: { host: payload.quickHost.host, port: payload.quickHost.port, username: payload.quickHost.username, authType: 'interactive' } } : { hostId: payload.hostId })
+        : payload;
+      attachSessionUI(info, safePayload);
       toast(t('session.connected', { name: info.hostName }), 'ok');
       if (window.innerWidth <= 720) {
         $('#sidebar').classList.add('collapsed');
@@ -797,6 +830,27 @@
       connectTerminalWS(sessObj, true);
       return;
     }
+    if (state.storeEdition) {
+      const target = `${sessObj.info.username}@${sessObj.info.addr}`;
+      promptConnectPassword(target, async (runtimeSecret) => {
+        let payload = null;
+        if (sessObj.info.hostId) {
+          payload = { hostId: sessObj.info.hostId, runtimeSecret };
+        } else if (sessObj.connectPayload && sessObj.connectPayload.quickHost) {
+          const q = sessObj.connectPayload.quickHost;
+          payload = {
+            quickHost: { host: q.host, port: q.port, username: q.username, authType: 'interactive' },
+            runtimeSecret,
+          };
+        }
+        if (!payload) {
+          toast(t('session.ephemeralNoReconnect'), 'err');
+          return;
+        }
+        await performReconnect(sessObj, payload);
+      });
+      return;
+    }
     const payload = sessObj.info.hostId
       ? { hostId: sessObj.info.hostId }
       : (sessObj.connectPayload || null);
@@ -804,6 +858,10 @@
       toast(t('session.ephemeralNoReconnect'), 'err');
       return;
     }
+    await performReconnect(sessObj, payload);
+  }
+
+  async function performReconnect(sessObj, payload) {
     try {
       sessObj.term.write(`\r\n\x1b[90m${t('session.reconnecting')}\x1b[0m\r\n`);
       const newInfo = await api('api/sessions', {
@@ -1905,8 +1963,14 @@
     $('#btn-new-host').addEventListener('click', () => openHostModal(null));
     $('#btn-welcome-add').addEventListener('click', () => openHostModal(null));
     $('#btn-new-cred').addEventListener('click', () => openCredModal(null));
-    $('#btn-quick-connect').addEventListener('click', () => openModal('#modal-quick'));
-    $('#btn-welcome-quick').addEventListener('click', () => openModal('#modal-quick'));
+    $('#btn-quick-connect').addEventListener('click', () => {
+      $('#form-quick').reset();
+      openModal('#modal-quick');
+    });
+    $('#btn-welcome-quick').addEventListener('click', () => {
+      $('#form-quick').reset();
+      openModal('#modal-quick');
+    });
     $('#btn-import-ssh').addEventListener('click', () => openModal('#modal-import'));
     $('#btn-export-ssh').addEventListener('click', async () => {
       try {
@@ -1966,7 +2030,7 @@
     $('#form-host').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;
-      const useVault = f.credSource.value === 'vault';
+      const useVault = !state.storeEdition && f.credSource.value === 'vault';
       const body = {
         name: f.name.value.trim(),
         group: f.group.value.trim() || t('host.defaultGroup'),
@@ -1974,11 +2038,11 @@
         port: Number(f.port.value) || 22,
         username: f.username.value.trim(),
         credentialId: useVault ? f.credentialId.value : '',
-        authType: useVault ? '' : f.authType.value,
-        password: useVault ? '' : f.password.value,
-        privateKey: useVault ? '' : f.privateKey.value,
-        passphrase: useVault ? '' : f.passphrase.value,
-        jumpHostId: f.jumpHostId.value,
+        authType: state.storeEdition ? 'interactive' : (useVault ? '' : f.authType.value),
+        password: (state.storeEdition || useVault) ? '' : f.password.value,
+        privateKey: (state.storeEdition || useVault) ? '' : f.privateKey.value,
+        passphrase: (state.storeEdition || useVault) ? '' : f.passphrase.value,
+        jumpHostId: state.storeEdition ? '' : f.jumpHostId.value,
         startupCmd: f.startupCmd.value.trim(),
         icon: f.icon.value,
         favorite: f.favorite.checked,
@@ -2027,6 +2091,21 @@
     $('#form-quick').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;
+      const saveHost = f.saveHost.checked;
+      if (state.storeEdition) {
+        const runtimeSecret = f.password.value;
+        const quickHost = {
+          host: f.host.value.trim(),
+          port: Number(f.port.value) || 22,
+          username: f.username.value.trim(),
+          authType: 'interactive',
+        };
+        f.password.value = '';
+        closeAllModals();
+        await openSession({ quickHost, runtimeSecret, saveHost });
+        if (saveHost) refreshVaultData();
+        return;
+      }
       const quickHost = {
         host: f.host.value.trim(),
         port: Number(f.port.value) || 22,
@@ -2035,9 +2114,23 @@
         password: f.password.value,
         privateKey: f.privateKey.value,
       };
+      f.password.value = '';
       closeAllModals();
-      await openSession({ quickHost, saveHost: f.saveHost.checked });
-      if (f.saveHost.checked) refreshVaultData();
+      await openSession({ quickHost, saveHost });
+      if (saveHost) refreshVaultData();
+    });
+
+    $('#form-connect-pass').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inp = $('#connect-pass-input');
+      const runtimeSecret = inp.value;
+      inp.value = '';
+      const fn = state.pendingConnect;
+      state.pendingConnect = null;
+      closeAllModals();
+      if (typeof fn === 'function') {
+        await fn(runtimeSecret);
+      }
     });
 
     $('#form-snippet').addEventListener('submit', async (e) => {

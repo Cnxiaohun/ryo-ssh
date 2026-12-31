@@ -75,7 +75,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
         </button>
 
-        <button id="btn-vault-lock-state" class="icon-btn hidden" title="锁定凭据保险库" data-i18n-title="titlebar.lockTitle">
+        <button id="btn-vault-lock-state" class="icon-btn hidden store-hide" title="锁定凭据保险库" data-i18n-title="titlebar.lockTitle">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </button>
 
@@ -112,7 +112,7 @@
               <div class="sb-user" id="user-badge">ryo.hvncloud.com</div>
             </div>
           </div>
-          <div class="sb-segmented">
+          <div class="sb-segmented store-hide">
             <button class="side-tab active" data-sidetab="hosts" data-i18n="sidebar.hosts">主机</button>
             <button class="side-tab" data-sidetab="creds" data-i18n="sidebar.creds">凭据库</button>
           </div>
@@ -135,7 +135,7 @@
         </div>
 
         <!-- Credentials Panel -->
-        <div id="panel-creds" class="side-panel">
+        <div id="panel-creds" class="side-panel store-hide">
           <div class="side-toolbar">
             <button id="btn-new-cred" class="btn-primary full" data-i18n="sidebar.newCred">+ 新建凭据</button>
           </div>
@@ -322,7 +322,7 @@
         <label><span data-i18n="modal.host.user">用户名 *</span>
           <input name="username" type="text" required placeholder="root" value="root" />
         </label>
-        <label><span data-i18n="modal.host.credSource">凭据来源</span>
+        <label class="store-hide"><span data-i18n="modal.host.credSource">凭据来源</span>
           <select name="credSource" id="host-cred-source">
             <option value="inline" data-i18n="modal.host.credInline">主机独立凭据</option>
             <option value="vault" data-i18n="modal.host.credVault">引用凭据库对象</option>
@@ -330,13 +330,13 @@
         </label>
       </div>
 
-      <div id="host-vault-cred-wrap" class="hidden">
+      <div id="host-vault-cred-wrap" class="hidden store-hide">
         <label><span data-i18n="modal.host.selectVaultCred">选择凭据库对象</span>
           <select name="credentialId" id="host-credential-id"></select>
         </label>
       </div>
 
-      <div id="host-inline-cred-wrap">
+      <div id="host-inline-cred-wrap" class="store-hide">
         <label><span data-i18n="modal.host.authType">认证方式</span>
           <select name="authType" id="host-auth-type">
             <option value="password" data-i18n="modal.host.authTypePass">账号密码</option>
@@ -360,7 +360,7 @@
       </div>
 
       <div class="form-grid">
-        <label><span data-i18n="modal.host.jumpHost">前置跳板机 (可选)</span>
+        <label class="store-hide"><span data-i18n="modal.host.jumpHost">前置跳板机 (可选)</span>
           <select name="jumpHostId" id="host-jump-id">
             <option value="" data-i18n="modal.host.jumpNone">直连（无跳板机）</option>
           </select>
@@ -388,7 +388,7 @@
   </div>
 
   <!-- Credential Modal -->
-  <div id="modal-cred" class="modal hidden">
+  <div id="modal-cred" class="modal hidden store-hide">
     <div class="modal-head">
       <h3 id="modal-cred-title" data-i18n="modal.cred.newTitle">新建可复用凭据</h3>
       <button class="icon-btn modal-close">✕</button>
@@ -453,15 +453,35 @@
           <input name="password" type="password" autocomplete="new-password" placeholder="或下方粘贴私钥" data-i18n-placeholder="modal.quick.passwordPlaceholder" />
         </label>
       </div>
-      <label><span data-i18n="modal.quick.privateKey">或私钥内容 (可选)</span>
-        <textarea name="privateKey" rows="3" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
-      </label>
+      <div id="quick-key-wrap" class="store-hide">
+        <label><span data-i18n="modal.quick.privateKey">或私钥内容 (可选)</span>
+          <textarea name="privateKey" rows="3" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
+        </label>
+      </div>
       <label class="checkbox-row">
-        <input type="checkbox" name="saveHost" checked /> <span data-i18n="modal.quick.saveHost">连接后自动保存到主机列表</span>
+        <input type="checkbox" name="saveHost" checked /> <span id="quick-save-host-label" data-i18n="modal.quick.saveHost">连接后自动保存到主机列表</span>
       </label>
       <div class="modal-foot">
         <button type="button" class="btn-ghost modal-close" data-i18n="common.cancel">取消</button>
         <button type="submit" class="btn-primary" data-i18n="modal.quick.connectBtn">立即连接</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Interactive Password Prompt Modal -->
+  <div id="modal-connect-pass" class="modal hidden">
+    <div class="modal-head">
+      <h3 data-i18n="modal.connectPass.title">输入 SSH 登录密码</h3>
+      <button class="icon-btn modal-close">✕</button>
+    </div>
+    <form id="form-connect-pass" class="modal-body">
+      <div id="connect-pass-hint" class="muted"></div>
+      <label><span data-i18n="modal.connectPass.password">SSH 登录密码 *</span>
+        <input id="connect-pass-input" name="password" type="password" required autocomplete="current-password" placeholder="输入 SSH 密码" data-i18n-placeholder="modal.connectPass.placeholder" />
+      </label>
+      <div class="modal-foot">
+        <button type="button" class="btn-ghost modal-close" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn-primary" data-i18n="modal.connectPass.connectBtn">立即连接</button>
       </div>
     </form>
   </div>
@@ -613,8 +633,8 @@
         <div id="desktop-web-status" class="muted"></div>
       </div>
 
-      <div class="divider"></div>
-      <div class="vault-lock-box">
+      <div class="divider store-hide"></div>
+      <div class="vault-lock-box store-hide">
         <div>
           <strong data-i18n="modal.settings.vaultLockTitle">主密码保护</strong>
           <div class="muted" id="vault-lock-desc">未启用主密码时，凭据使用本地主密钥（AES-256-GCM）加密存储。</div>
@@ -625,8 +645,8 @@
         </div>
       </div>
 
-      <div class="divider"></div>
-      <div class="vault-lock-box">
+      <div class="divider store-hide"></div>
+      <div class="vault-lock-box store-hide">
         <div>
           <strong id="settings-version-title">Ryo SSH</strong>
           <div class="muted" id="settings-update-status"></div>
@@ -644,7 +664,7 @@
   </div>
 
   <!-- Vault Unlock Overlay -->
-  <div id="vault-unlock-overlay" class="unlock-overlay hidden">
+  <div id="vault-unlock-overlay" class="unlock-overlay hidden store-hide">
     <form id="form-unlock-vault" class="unlock-card">
       <div class="unlock-icon">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>

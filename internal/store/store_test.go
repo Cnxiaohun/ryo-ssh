@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"ryo-ssh/internal/crypto"
+	"ryo-ssh/internal/edition"
 )
 
 func genTestRSAKeyPEM(t *testing.T) string {
@@ -39,6 +40,40 @@ func TestStoreHostsCredentialsAndVaultLock(t *testing.T) {
 	}
 	if locked {
 		t.Fatal("expected default convenience mode to be unlocked")
+	}
+
+	if edition.StoreRestricted {
+		if _, err := st.UpsertCredential("1000", Credential{Name: "Key", AuthType: AuthPrivateKey, PrivateKey: "secret"}); err != ErrStoreFeatureDisabled {
+			t.Fatalf("expected ErrStoreFeatureDisabled for UpsertCredential, got %v", err)
+		}
+		if err := st.ConfigureVaultLock("1000", true, "pass1234"); err != ErrStoreFeatureDisabled {
+			t.Fatalf("expected ErrStoreFeatureDisabled for ConfigureVaultLock, got %v", err)
+		}
+		saved, err := st.UpsertHost("1000", Host{
+			Name:       "App Server",
+			Host:       "10.0.1.50",
+			Port:       2222,
+			Username:   "ops",
+			AuthType:   AuthPassword,
+			Password:   "should-not-persist",
+			PrivateKey: "should-not-persist-key",
+			Passphrase: "kp",
+			JumpHostID: "some-jump",
+		}, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if saved.HasSecret || saved.AuthType != AuthInteractive || saved.JumpHostID != "" {
+			t.Fatalf("store edition leaked secret/auth fields: %+v", saved)
+		}
+		resolved, err := st.ResolveHostAuth("1000", saved.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resolved.Password != "" || resolved.PrivateKey != "" || resolved.Passphrase != "" || len(resolved.JumpChain) != 0 {
+			t.Fatalf("store edition resolved forbidden secrets: %+v", resolved)
+		}
+		return
 	}
 
 	// Create reusable credential
@@ -221,13 +256,20 @@ func TestExportOpenSSHConfig(t *testing.T) {
 		"HostName 10.0.1.50\n",
 		"Port 2222\n",
 		"User deploy\n",
-		"ProxyJump Jump-Box\n",
 		"ServerAliveInterval 60\n",
-		"IdentityFile ~/.ssh/id_ed25519\n",
 	} {
 		if !strings.Contains(cfg, want) {
 			t.Fatalf("expected %q in exported config:\n%s", want, cfg)
 		}
+	}
+	if !edition.StoreRestricted {
+		for _, want := range []string{"ProxyJump Jump-Box\n", "IdentityFile ~/.ssh/id_ed25519\n"} {
+			if !strings.Contains(cfg, want) {
+				t.Fatalf("expected %q in exported config:\n%s", want, cfg)
+			}
+		}
+	} else if strings.Contains(cfg, "IdentityFile") || strings.Contains(cfg, "ProxyJump") {
+		t.Fatalf("store edition should not export IdentityFile/ProxyJump:\n%s", cfg)
 	}
 
 	// Verify exported config round-trips cleanly back through ImportSSHConfig.

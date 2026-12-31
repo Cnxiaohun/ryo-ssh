@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"ryo-ssh/internal/auth"
+	"ryo-ssh/internal/edition"
 	"ryo-ssh/internal/store"
 )
 
@@ -20,6 +21,9 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request, id auth.Identi
 	}
 	if s.version != "" {
 		resp["version"] = s.version
+	}
+	if edition.StoreRestricted {
+		resp["storeEdition"] = true
 	}
 	if s.wsBase != "" && r.Header.Get(desktopInternalHeader) == "1" {
 		resp["desktop"] = true
@@ -39,6 +43,10 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request, id auth.Identi
 }
 
 func (s *Server) handleVaultUnlock(w http.ResponseWriter, r *http.Request, id auth.Identity) {
+	if edition.StoreRestricted {
+		writeStoreErr(w, store.ErrStoreFeatureDisabled)
+		return
+	}
 	var req struct {
 		Passphrase string `json:"passphrase"`
 	}
@@ -54,11 +62,19 @@ func (s *Server) handleVaultUnlock(w http.ResponseWriter, r *http.Request, id au
 }
 
 func (s *Server) handleVaultLock(w http.ResponseWriter, r *http.Request, id auth.Identity) {
+	if edition.StoreRestricted {
+		writeStoreErr(w, store.ErrStoreFeatureDisabled)
+		return
+	}
 	s.store.LockVault(id.UserID)
 	writeJSON(w, http.StatusOK, map[string]any{"locked": true})
 }
 
 func (s *Server) handleVaultLockConfig(w http.ResponseWriter, r *http.Request, id auth.Identity) {
+	if edition.StoreRestricted {
+		writeStoreErr(w, store.ErrStoreFeatureDisabled)
+		return
+	}
 	var req struct {
 		Enable     bool   `json:"enable"`
 		Passphrase string `json:"passphrase"`
@@ -200,6 +216,10 @@ func (s *Server) handleListCredentials(w http.ResponseWriter, r *http.Request, i
 }
 
 func (s *Server) handleCreateCredential(w http.ResponseWriter, r *http.Request, id auth.Identity) {
+	if edition.StoreRestricted {
+		writeStoreErr(w, store.ErrStoreFeatureDisabled)
+		return
+	}
 	var req store.Credential
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -215,6 +235,10 @@ func (s *Server) handleCreateCredential(w http.ResponseWriter, r *http.Request, 
 }
 
 func (s *Server) handleUpdateCredential(w http.ResponseWriter, r *http.Request, id auth.Identity) {
+	if edition.StoreRestricted {
+		writeStoreErr(w, store.ErrStoreFeatureDisabled)
+		return
+	}
 	var req store.Credential
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -230,6 +254,10 @@ func (s *Server) handleUpdateCredential(w http.ResponseWriter, r *http.Request, 
 }
 
 func (s *Server) handleDeleteCredential(w http.ResponseWriter, r *http.Request, id auth.Identity) {
+	if edition.StoreRestricted {
+		writeStoreErr(w, store.ErrStoreFeatureDisabled)
+		return
+	}
 	if err := s.store.DeleteCredential(id.UserID, r.PathValue("id")); err != nil {
 		writeStoreErr(w, err)
 		return

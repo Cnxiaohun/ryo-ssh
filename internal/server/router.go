@@ -223,6 +223,8 @@ func writeStoreErr(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusNotFound, "记录不存在")
 	case errors.Is(err, store.ErrCycleJumpHost):
 		writeError(w, http.StatusBadRequest, "跳板机配置存在循环引用")
+	case errors.Is(err, store.ErrStoreFeatureDisabled):
+		writeError(w, http.StatusForbidden, err.Error())
 	default:
 		writeError(w, http.StatusBadRequest, err.Error())
 	}

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"ryo-ssh/internal/edition"
 	"ryo-ssh/internal/store"
 	"golang.org/x/crypto/ssh"
 )
@@ -36,42 +37,56 @@ func (d *DialResult) Close() {
 
 // BuildClientConfig constructs an ssh.ClientConfig for a ResolvedAuth.
 func BuildClientConfig(st *store.Store, userID string, auth *store.ResolvedAuth, runtimeSecret string) (*ssh.ClientConfig, error) {
-	password := auth.Password
-	passphrase := auth.Passphrase
-	if runtimeSecret != "" {
-		if auth.AuthType == store.AuthPrivateKey && auth.PrivateKey != "" && passphrase == "" {
-			passphrase = runtimeSecret
-		} else {
-			password = runtimeSecret
-		}
-	}
-
 	var methods []ssh.AuthMethod
-	if auth.PrivateKey != "" {
-		var signer ssh.Signer
-		var err error
-		if passphrase != "" {
-			signer, err = ssh.ParsePrivateKeyWithPassphrase([]byte(auth.PrivateKey), []byte(passphrase))
-		} else {
-			signer, err = ssh.ParsePrivateKey([]byte(auth.PrivateKey))
+	if edition.StoreRestricted {
+		if runtimeSecret == "" {
+			return nil, errors.New("interactive SSH password is required")
 		}
-		if err != nil {
-			return nil, fmt.Errorf("parse private key failed: %w", err)
-		}
-		methods = append(methods, ssh.PublicKeys(signer))
-	}
-	if password != "" {
-		methods = append(methods, ssh.Password(password))
+		methods = append(methods, ssh.Password(runtimeSecret))
 		methods = append(methods, ssh.KeyboardInteractive(func(user, instruction string, questions []string, echos []bool) ([]string, error) {
 			answers := make([]string, len(questions))
 			for i := range questions {
-				answers[i] = password
+				answers[i] = runtimeSecret
 			}
 			return answers, nil
 		}))
-	}
-	if len(methods) == 0 {
-		return nil, errors.New("no authentication credentials available (provide password or private key)")
+	} else {
+		password := auth.Password
+		passphrase := auth.Passphrase
+		if runtimeSecret != "" {
+			if auth.AuthType == store.AuthPrivateKey && auth.PrivateKey != "" && passphrase == "" {
+				passphrase = runtimeSecret
+			} else {
+				password = runtimeSecret
+			}
+		}
+
+		if auth.PrivateKey != "" {
+			var signer ssh.Signer
+			var err error
+			if passphrase != "" {
+				signer, err = ssh.ParsePrivateKeyWithPassphrase([]byte(auth.PrivateKey), []byte(passphrase))
+			} else {
+				signer, err = ssh.ParsePrivateKey([]byte(auth.PrivateKey))
+			}
+			if err != nil {
+				return nil, fmt.Errorf("parse private key failed: %w", err)
+			}
+			methods = append(methods, ssh.PublicKeys(signer))
+		}
+		if password != "" {
+			methods = append(methods, ssh.Password(password))
+			methods = append(methods, ssh.KeyboardInteractive(func(user, instruction string, questions []string, echos []bool) ([]string, error) {
+				answers := make([]string, len(questions))
+				for i := range questions {
+					answers[i] = password
+				}
+				return answers, nil
+			}))
+		}
+		if len(methods) == 0 {
+			return nil, errors.New("no authentication credentials available (provide password or private key)")
+		}
 	}
 
 	hostKeyCallback := ssh.InsecureIgnoreHostKey()
@@ -112,25 +127,27 @@ func DialSSH(ctx context.Context, st *store.Store, userID string, auth *store.Re
 		}
 	}
 
-	for _, jump := range auth.JumpChain {
-		cfg, err := BuildClientConfig(st, userID, jump, "")
-		if err != nil {
-			cleanup()
-			return nil, fmt.Errorf("jump host %s config: %w", jump.Host.Name, err)
+	if !edition.StoreRestricted {
+		for _, jump := range auth.JumpChain {
+			cfg, err := BuildClientConfig(st, userID, jump, "")
+			if err != nil {
+				cleanup()
+				return nil, fmt.Errorf("jump host %s config: %w", jump.Host.Name, err)
+			}
+			addr := fmt.Sprintf("%s:%d", jump.Host.Host, jump.Host.Port)
+			var next *ssh.Client
+			if currentClient == nil {
+				next, err = dialDirect(ctx, addr, cfg)
+			} else {
+				next, err = dialViaClient(ctx, currentClient, addr, cfg)
+			}
+			if err != nil {
+				cleanup()
+				return nil, fmt.Errorf("jump host %s (%s): %w", jump.Host.Name, addr, err)
+			}
+			jumpClients = append(jumpClients, next)
+			currentClient = next
 		}
-		addr := fmt.Sprintf("%s:%d", jump.Host.Host, jump.Host.Port)
-		var next *ssh.Client
-		if currentClient == nil {
-			next, err = dialDirect(ctx, addr, cfg)
-		} else {
-			next, err = dialViaClient(ctx, currentClient, addr, cfg)
-		}
-		if err != nil {
-			cleanup()
-			return nil, fmt.Errorf("jump host %s (%s): %w", jump.Host.Name, addr, err)
-		}
-		jumpClients = append(jumpClients, next)
-		currentClient = next
 	}
 
 	cfg, err := BuildClientConfig(st, userID, auth, runtimeSecret)

@@ -15,6 +15,7 @@ import (
 
 	"ryo-ssh/internal/auth"
 	"ryo-ssh/internal/crypto"
+	"ryo-ssh/internal/edition"
 	"ryo-ssh/internal/sshmgr"
 	"ryo-ssh/internal/store"
 	"github.com/gorilla/websocket"
@@ -165,6 +166,21 @@ func TestEndToEndGatewayAuthSSHandSFTP(t *testing.T) {
 	}
 	_ = hResp.Body.Close()
 
+	// Redirect /app/ryo-ssh -> /app/ryo-ssh/ (unified gateway entry)
+	noRedirCli := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	redirResp, err := noRedirCli.Get(ts.URL + "/app/ryo-ssh")
+	if err != nil || redirResp.StatusCode != http.StatusMovedPermanently || redirResp.Header.Get("Location") != "/app/ryo-ssh/" {
+		t.Fatalf("gateway prefix redirect failed: status=%v loc=%v err=%v", redirResp.StatusCode, redirResp.Header.Get("Location"), err)
+	}
+	_ = redirResp.Body.Close()
+
+	// Root HTML must load under /app/ryo-ssh/
+	idxResp, err := http.Get(ts.URL + "/app/ryo-ssh/")
+	if err != nil || idxResp.StatusCode != http.StatusOK {
+		t.Fatalf("gateway index failed: status=%v err=%v", idxResp.StatusCode, err)
+	}
+	_ = idxResp.Body.Close()
+
 	// Static CSS must load under /app/ryo-ssh/styles.css
 	cssResp, err := http.Get(ts.URL + "/app/ryo-ssh/styles.css")
 	if err != nil || cssResp.StatusCode != http.StatusOK || !strings.Contains(cssResp.Header.Get("Content-Type"), "text/css") {
@@ -189,7 +205,19 @@ func TestEndToEndGatewayAuthSSHandSFTP(t *testing.T) {
 		return res
 	}
 
-	// Save host with encrypted password
+	// Check /api/me storeEdition flag
+	meRes := doReq("GET", "/api/me", nil)
+	if meRes.StatusCode != http.StatusOK {
+		t.Fatalf("/api/me failed: %d", meRes.StatusCode)
+	}
+	var meBody map[string]any
+	_ = json.NewDecoder(meRes.Body).Decode(&meBody)
+	_ = meRes.Body.Close()
+	if edition.StoreRestricted && meBody["storeEdition"] != true {
+		t.Fatalf("expected storeEdition=true in fnos_store build, got %+v", meBody)
+	}
+
+	// Save host (secrets must be stripped in store edition)
 	createRes := doReq("POST", "/api/hosts", map[string]any{
 		"name":     "Mock NAS",
 		"host":     host,
@@ -205,12 +233,51 @@ func TestEndToEndGatewayAuthSSHandSFTP(t *testing.T) {
 	_ = json.NewDecoder(createRes.Body).Decode(&savedHost)
 	_ = createRes.Body.Close()
 
-	// Connect via saved host (zero password passed at connect time!)
-	sessRes := doReq("POST", "/api/sessions", map[string]any{
+	if edition.StoreRestricted {
+		if savedHost.HasSecret {
+			t.Fatalf("store edition must not save host secrets: %+v", savedHost)
+		}
+		// Auto-login without runtimeSecret must be rejected
+		noPassRes := doReq("POST", "/api/sessions", map[string]any{
+			"hostId": savedHost.ID,
+			"cols":   80,
+			"rows":   24,
+		})
+		_ = noPassRes.Body.Close()
+		if noPassRes.StatusCode != http.StatusBadRequest {
+			t.Fatalf("expected 400 when runtimeSecret missing in store edition, got %d", noPassRes.StatusCode)
+		}
+		// Private key quick connect must be rejected
+		keyRes := doReq("POST", "/api/sessions", map[string]any{
+			"quickHost": map[string]any{
+				"host":       host,
+				"port":       port,
+				"username":   "tester",
+				"authType":   "key",
+				"privateKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nfake",
+			},
+		})
+		_ = keyRes.Body.Close()
+		if keyRes.StatusCode != http.StatusForbidden {
+			t.Fatalf("expected 403 for privateKey quick connect in store edition, got %d", keyRes.StatusCode)
+		}
+		// Credential creation must be rejected
+		credRes := doReq("POST", "/api/credentials", map[string]any{"name": "c", "username": "u", "password": "p"})
+		_ = credRes.Body.Close()
+		if credRes.StatusCode != http.StatusForbidden {
+			t.Fatalf("expected 403 for credentials in store edition, got %d", credRes.StatusCode)
+		}
+	}
+
+	openPayload := map[string]any{
 		"hostId": savedHost.ID,
 		"cols":   80,
 		"rows":   24,
-	})
+	}
+	if edition.StoreRestricted {
+		openPayload["runtimeSecret"] = "pass123"
+	}
+	sessRes := doReq("POST", "/api/sessions", openPayload)
 	if sessRes.StatusCode != http.StatusCreated {
 		b, _ := io.ReadAll(sessRes.Body)
 		t.Fatalf("open session failed (%d): %s", sessRes.StatusCode, string(b))

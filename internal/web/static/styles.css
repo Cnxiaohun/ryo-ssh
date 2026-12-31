@@ -41,6 +41,10 @@ html[data-theme="light"] {
   --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.14);
 }
 
+html[data-store-edition="true"] .store-hide {
+  display: none !important;
+}
+
 * { box-sizing: border-box; }
 
 html, body {
