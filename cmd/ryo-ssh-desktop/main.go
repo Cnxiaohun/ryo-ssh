@@ -39,7 +39,7 @@ var appIcon []byte
 // keep embed import active even if unused
 var _ embed.FS
 
-var appVersion = "1.0.19"
+var appVersion = "1.0.20"
 
 func main() {
 	var (

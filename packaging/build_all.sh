@@ -4,7 +4,7 @@ set -eu
 PKG_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT_DIR="$(CDPATH= cd -- "$PKG_DIR/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
-VER="${VERSION:-1.0.19}"
+VER="${VERSION:-1.0.20}"
 
 export VERSION="$VER"
 

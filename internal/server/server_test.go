@@ -347,7 +347,7 @@ func TestDesktopWSConfigInMe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv.SetVersion("1.0.19")
+	srv.SetVersion("1.0.20")
 	srv.SetDesktopWS("ws://127.0.0.1:12345/", "tok-abc")
 	srv.SetWebListenerHooks(nil, func() (string, string) {
 		return "http://127.0.0.1:8822/", ""
@@ -367,7 +367,7 @@ func TestDesktopWSConfigInMe(t *testing.T) {
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
 		t.Fatal(err)
 	}
-	if body["desktop"] != true || body["version"] != "1.0.19" || body["wsBase"] != "ws://127.0.0.1:12345/" || body["wsToken"] != "tok-abc" || body["webUrl"] != "http://127.0.0.1:8822/" {
+	if body["desktop"] != true || body["version"] != "1.0.20" || body["wsBase"] != "ws://127.0.0.1:12345/" || body["wsToken"] != "tok-abc" || body["webUrl"] != "http://127.0.0.1:8822/" {
 		t.Fatalf("unexpected /api/me desktop payload: %+v", body)
 	}
 
@@ -447,7 +447,7 @@ func TestVersionCheckEndpoint(t *testing.T) {
 
 	ghMock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"tag_name":"v1.0.20","html_url":"https://github.com/Cnxiaohun/ryo-ssh/releases/tag/v1.0.20"}`))
+		_, _ = w.Write([]byte(`{"tag_name":"v1.0.21","html_url":"https://github.com/Cnxiaohun/ryo-ssh/releases/tag/v1.0.21"}`))
 	}))
 	defer ghMock.Close()
 
@@ -461,7 +461,7 @@ func TestVersionCheckEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv.SetVersion("1.0.19")
+	srv.SetVersion("1.0.20")
 	srv.updater.endpoint = ghMock.URL
 
 	ts := httptest.NewServer(srv)
@@ -482,7 +482,7 @@ func TestVersionCheckEndpoint(t *testing.T) {
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
 		t.Fatal(err)
 	}
-	if !body.HasUpdate || body.Current != "1.0.19" || body.Latest != "1.0.20" || !strings.Contains(body.URL, "v1.0.20") {
+	if !body.HasUpdate || body.Current != "1.0.20" || body.Latest != "1.0.21" || !strings.Contains(body.URL, "v1.0.21") {
 		t.Fatalf("unexpected update check response: %+v", body)
 	}
 }

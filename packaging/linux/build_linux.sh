@@ -4,7 +4,7 @@ set -eu
 ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
 GO_BIN="${GO_BIN:-/tmp/go-sdk/go/bin/go}"
-VER="${VERSION:-1.0.19}"
+VER="${VERSION:-1.0.20}"
 
 mkdir -p "$DIST_DIR"
 STAGE_DIR="$(mktemp -d)"
